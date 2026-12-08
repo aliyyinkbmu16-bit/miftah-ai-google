@@ -16,9 +16,32 @@
       @page { size: A4 portrait; margin: 12mm; }
       body { background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .no-print { display: none !important; }
-      body[data-print-doc="rincian"] .print-doc-invoice { display: none !important; }
-      body[data-print-doc="invoice"] .print-doc-rincian { display: none !important; }
-      .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+      body[data-print-doc="rincian"] .print-doc-invoice,
+      body[data-print-doc="rincian"] .print-doc-absensi,
+      body[data-print-doc="rincian"] .print-doc-gaji,
+      body[data-print-doc="rincian"] .print-doc-dana { display: none !important; }
+
+      body[data-print-doc="invoice"] .print-doc-rincian,
+      body[data-print-doc="invoice"] .print-doc-absensi,
+      body[data-print-doc="invoice"] .print-doc-gaji,
+      body[data-print-doc="invoice"] .print-doc-dana { display: none !important; }
+
+      body[data-print-doc="absensi"] .print-doc-rincian,
+      body[data-print-doc="absensi"] .print-doc-invoice,
+      body[data-print-doc="absensi"] .print-doc-gaji,
+      body[data-print-doc="absensi"] .print-doc-dana { display: none !important; }
+
+      body[data-print-doc="gaji"] .print-doc-rincian,
+      body[data-print-doc="gaji"] .print-doc-invoice,
+      body[data-print-doc="gaji"] .print-doc-absensi,
+      body[data-print-doc="gaji"] .print-doc-dana { display: none !important; }
+
+      body[data-print-doc="dana"] .print-doc-rincian,
+      body[data-print-doc="dana"] .print-doc-invoice,
+      body[data-print-doc="dana"] .print-doc-absensi,
+      body[data-print-doc="dana"] .print-doc-gaji { display: none !important; }
+
+      .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; display: block !important; }
       tr, .avoid-break { page-break-inside: avoid; break-inside: avoid; }
     }
   </style>
@@ -26,12 +49,103 @@
 <body class="min-h-screen bg-slate-50 text-slate-900">
   <div id="app"></div>
 
+  <datalist id="car-models-list">
+    <option value="Toyota Avanza"></option>
+    <option value="Toyota Veloz"></option>
+    <option value="Toyota Calya"></option>
+    <option value="Toyota Agya"></option>
+    <option value="Toyota Kijang Innova"></option>
+    <option value="Toyota Innova Reborn"></option>
+    <option value="Toyota Innova Zenix"></option>
+    <option value="Toyota Rush"></option>
+    <option value="Toyota Fortuner"></option>
+    <option value="Toyota Yaris"></option>
+    <option value="Toyota Yaris Cross"></option>
+    <option value="Toyota Raize"></option>
+    <option value="Toyota Vios"></option>
+    <option value="Toyota Corolla Altis"></option>
+    <option value="Toyota Camry"></option>
+    <option value="Toyota Alphard"></option>
+    <option value="Toyota Vellfire"></option>
+    <option value="Toyota Hilux"></option>
+    <option value="Toyota HiAce"></option>
+    <option value="Toyota Sienta"></option>
+    <option value="Daihatsu Xenia"></option>
+    <option value="Daihatsu Sigra"></option>
+    <option value="Daihatsu Ayla"></option>
+    <option value="Daihatsu Terios"></option>
+    <option value="Daihatsu Rocky"></option>
+    <option value="Daihatsu Gran Max"></option>
+    <option value="Daihatsu Luxio"></option>
+    <option value="Daihatsu Sirion"></option>
+    <option value="Honda Brio"></option>
+    <option value="Honda Mobilio"></option>
+    <option value="Honda BR-V"></option>
+    <option value="Honda HR-V"></option>
+    <option value="Honda CR-V"></option>
+    <option value="Honda WR-V"></option>
+    <option value="Honda Jazz"></option>
+    <option value="Honda City"></option>
+    <option value="Honda City Hatchback"></option>
+    <option value="Honda Civic"></option>
+    <option value="Honda Accord"></option>
+    <option value="Mitsubishi Xpander"></option>
+    <option value="Mitsubishi Xpander Cross"></option>
+    <option value="Mitsubishi Pajero Sport"></option>
+    <option value="Mitsubishi Xforce"></option>
+    <option value="Mitsubishi Triton"></option>
+    <option value="Mitsubishi L300"></option>
+    <option value="Suzuki Ertiga"></option>
+    <option value="Suzuki XL7"></option>
+    <option value="Suzuki Ignis"></option>
+    <option value="Suzuki Baleno"></option>
+    <option value="Suzuki Swift"></option>
+    <option value="Suzuki Karimun Wagon R"></option>
+    <option value="Suzuki Carry"></option>
+    <option value="Suzuki APV"></option>
+    <option value="Suzuki Jimny"></option>
+    <option value="Suzuki Grand Vitara"></option>
+    <option value="Nissan Livina"></option>
+    <option value="Nissan Grand Livina"></option>
+    <option value="Nissan X-Trail"></option>
+    <option value="Nissan Serena"></option>
+    <option value="Nissan March"></option>
+    <option value="Nissan Magnite"></option>
+    <option value="Nissan Kicks"></option>
+    <option value="Wuling Confero"></option>
+    <option value="Wuling Cortez"></option>
+    <option value="Wuling Almaz"></option>
+    <option value="Wuling Air EV"></option>
+    <option value="Wuling Binguo EV"></option>
+    <option value="Hyundai Stargazer"></option>
+    <option value="Hyundai Creta"></option>
+    <option value="Hyundai Santa Fe"></option>
+    <option value="Hyundai Palisade"></option>
+    <option value="Hyundai Ioniq 5"></option>
+    <option value="Kia Seltos"></option>
+    <option value="Kia Sonet"></option>
+    <option value="Kia Carens"></option>
+    <option value="Mazda 2"></option>
+    <option value="Mazda 3"></option>
+    <option value="Mazda CX-5"></option>
+    <option value="Isuzu Panther"></option>
+    <option value="Isuzu MU-X"></option>
+    <option value="Isuzu Traga"></option>
+    <option value="Chery Omoda 5"></option>
+    <option value="Chery Tiggo 7 Pro"></option>
+    <option value="Chery Tiggo 8 Pro"></option>
+    <option value="BMW Seri 3"></option>
+    <option value="BMW Seri 5"></option>
+    <option value="Mercedes-Benz C-Class"></option>
+    <option value="Mercedes-Benz E-Class"></option>
+  </datalist>
+
   <script>
     (function () {
       'use strict';
 
       var APP_PASS = 'webmiftahv1';
-      var STORAGE_KEY = 'cinda_admin_github_pages_v1';
+      var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxfJQaapkk0XA2sil8t-e9cEhnuPdzbAuQNvh_kq67fDKWySq6Ia6VWpRvLghaHLXFgdg/exec';
       var BULAN_LIST = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
       var IDENTITAS = {
         vendor: 'CINDA',
@@ -79,10 +193,10 @@
         var p15 = tahun + '-' + mm + '-15';
         return {
           loggedIn: false,
-          gasUrl: '',
+          gasUrl: GAS_WEB_APP_URL,
           activeTab: 'tagihan',
           activePeriodeId: p1,
-          saveStatus: 'Tersimpan otomatis',
+          saveStatus: 'Siap sinkron ke Google Sheets',
           selectedDate: todayStr(),
           printMode: 'rincian',
           settings: { tarifStandar: 155000, pphPersen: 0.02, bagiHasilPersen: 0.10 },
@@ -90,97 +204,36 @@
             { id: p1, bulan: bulan, tahun: tahun, siklus: 'Tgl 1', label: 'Periode Tanggal 1 - ' + bulan + ' ' + tahun },
             { id: p15, bulan: bulan, tahun: tahun, siklus: 'Tgl 15', label: 'Periode Tanggal 15 - ' + bulan + ' ' + tahun }
           ],
-          vehicles: [
-            {
-              id: 'veh_demo_1',
-              periodeId: p1,
-              noUnit: 1,
-              unit: 'Toyota Calya',
-              noPolisi: 'T 1482 XY',
-              order: 'MNC',
-              items: [
-                { id: 'it_1', item: 'Bumper Depan', pekerjaan: 'Cat & Repair', panel: 1, hargaPanel: 155000 },
-                { id: 'it_2', item: 'Spakbor Kanan', pekerjaan: 'Ketok & Dempul', panel: 0.5, hargaPanel: 155000 }
-              ]
-            },
-            {
-              id: 'veh_demo_2',
-              periodeId: p1,
-              noUnit: 2,
-              unit: 'Toyota Innova Zenix',
-              noPolisi: 'B 2091 KLA',
-              order: 'DSO Setiabudhi',
-              items: [
-                { id: 'it_3', item: 'Pintu Tengah Kiri', pekerjaan: 'Repair & Repaint', panel: 1.25, hargaPanel: 155000 },
-                { id: 'it_4', item: 'Lis Moulding', pekerjaan: 'Poles & Spot', panel: 0.25, hargaPanel: 155000 }
-              ]
-            }
-          ],
-          employees: [
-            { id: 'emp_1', nama: 'Dedi Kurniawan', jabatan: 'Tukang Cat Senior', skema: 'Borongan', upahPokok: 175000, tarifLembur: 25000, aktif: true },
-            { id: 'emp_2', nama: 'Asep Rohman', jabatan: 'Tukang Dempul & Poles', skema: 'Bulanan', upahPokok: 3200000, tarifLembur: 20000, aktif: true },
-            { id: 'emp_3', nama: 'Rendi Pratama', jabatan: 'Helper Bengkel', skema: 'Borongan', upahPokok: 125000, tarifLembur: 15000, aktif: true }
-          ],
+          vehicles: [],
+          employees: [],
           attendance: [],
           payrolls: [],
-          kasbons: [
-            { id: 'kb_1', periodeId: p1, tanggal: todayStr(), pegawaiId: 'emp_1', namaPegawai: 'Dedi Kurniawan', nominalAwal: 500000, terbayar: 100000, keterangan: 'Keperluan keluarga' }
-          ],
-          expenses: [
-            { id: 'ex_1', periodeId: p1, tanggal: todayStr(), kategori: 'Operasional', deskripsi: 'Thinner, Amplas & Masking Tape', nominal: 650000, keterangan: 'Belanja material rutin' }
-          ],
-          fundTransactions: [
-            { id: 'ft_1', periodeId: p1, tanggal: todayStr(), posDana: 'Kas', jenisMutasi: 'Masuk', nominal: 5000000, keterangan: 'Saldo awal kas simpanan' },
-            { id: 'ft_2', periodeId: p1, tanggal: todayStr(), posDana: 'Dana Darurat', jenisMutasi: 'Masuk', nominal: 1500000, keterangan: 'Cadangan risiko human error bengkel' },
-            { id: 'ft_3', periodeId: p1, tanggal: todayStr(), posDana: 'Dana Talang', jenisMutasi: 'Masuk', nominal: 2000000, keterangan: 'Talangan dana pribadi Cinda' }
-          ]
+          kasbons: [],
+          expenses: [],
+          fundTransactions: []
         };
       }
 
-      var state = loadLocal();
+      // Tanpa localStorage: seluruh data tersimpan murni di memori sesi & langsung disinkronkan ke Google Sheets
+      var state = defaultState();
       var autoSaveTimer = null;
 
-      function loadLocal() {
-        try {
-          var raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return defaultState();
-          var parsed = JSON.parse(raw);
-          return Object.assign(defaultState(), parsed, { loggedIn: false, saveStatus: 'Tersimpan otomatis' });
-        } catch (e) {
-          return defaultState();
-        }
-      }
-
-      function persistLocal() {
-        try {
-          var copy = Object.assign({}, state, { loggedIn: false });
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
-        } catch (e) {}
-      }
-
-      function scheduleAutoSave(silentRender) {
-        state.saveStatus = 'Menyimpan...';
+      function scheduleAutoSave() {
+        state.saveStatus = 'Menyimpan ke Sheets...';
         updateSaveStatusDOM();
         if (autoSaveTimer) clearTimeout(autoSaveTimer);
         autoSaveTimer = setTimeout(function () {
-          persistLocal();
-          if (state.gasUrl) {
-            callGas('saveBilling', {
-              periodeId: state.activePeriodeId,
-              vehicles: getActiveVehicles()
-            }).then(function () {
-              state.saveStatus = 'Tersimpan otomatis';
-              updateSaveStatusDOM();
-            }).catch(function () {
-              state.saveStatus = 'Tersimpan lokal (offline)';
-              updateSaveStatusDOM();
-            });
-          } else {
-            state.saveStatus = 'Tersimpan otomatis';
+          callGas('saveBilling', {
+            periodeId: state.activePeriodeId,
+            vehicles: getActiveVehicles()
+          }).then(function (res) {
+            state.saveStatus = (res && res.ok) ? 'Tersimpan di Google Sheets' : ('Gagal simpan: ' + ((res && res.error) || 'Cek koneksi'));
             updateSaveStatusDOM();
-          }
-        }, 1500);
-        if (!silentRender) persistLocal();
+          }).catch(function () {
+            state.saveStatus = 'Gagal terhubung ke Google Sheets';
+            updateSaveStatusDOM();
+          });
+        }, 1200);
       }
 
       function updateSaveStatusDOM() {
@@ -189,12 +242,63 @@
       }
 
       function callGas(action, payload) {
-        if (!state.gasUrl) return Promise.resolve({ ok: false, localOnly: true });
-        return fetch(state.gasUrl, {
+        var targetUrl = (state.gasUrl || GAS_WEB_APP_URL).trim();
+        if (!targetUrl) return Promise.resolve({ ok: false, error: 'URL GAS kosong.' });
+        return fetch(targetUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(Object.assign({ action: action, password: APP_PASS }, payload || {}))
         }).then(function (r) { return r.json(); });
+      }
+
+      function syncFromSheets(periodeIdToLoad, onComplete) {
+        var targetPeriode = periodeIdToLoad || state.activePeriodeId;
+        state.saveStatus = 'Menarik data dari Sheets...';
+        updateSaveStatusDOM();
+        return callGas('getState', { periodeId: targetPeriode }).then(function (res) {
+          if (res && res.ok) {
+            if (res.periods && res.periods.length) {
+              state.periods = res.periods;
+              if (!state.periods.some(function (p) { return p.id === state.activePeriodeId; })) {
+                state.activePeriodeId = state.periods[0].id;
+              }
+            }
+            var pid = state.activePeriodeId;
+            if (Array.isArray(res.vehicles)) {
+              state.vehicles = state.vehicles.filter(function (v) { return v.periodeId !== pid; }).concat(res.vehicles);
+            }
+            if (Array.isArray(res.employees)) {
+              state.employees = res.employees.filter(function (e) { return e.aktif !== false; });
+            }
+            if (Array.isArray(res.attendance)) {
+              state.attendance = state.attendance.filter(function (a) { return a.periodeId !== pid; }).concat(res.attendance);
+            }
+            if (Array.isArray(res.payrolls)) {
+              state.payrolls = state.payrolls.filter(function (p) { return p.periodeId !== pid; }).concat(res.payrolls);
+            }
+            if (Array.isArray(res.kasbons)) {
+              state.kasbons = res.kasbons;
+            }
+            if (Array.isArray(res.expenses)) {
+              state.expenses = state.expenses.filter(function (x) { return x.periodeId !== pid; }).concat(res.expenses);
+            }
+            if (Array.isArray(res.fundTransactions)) {
+              state.fundTransactions = res.fundTransactions;
+            }
+            if (res.settings) {
+              state.settings = Object.assign({}, state.settings, res.settings);
+            }
+            state.saveStatus = 'Tersinkron dengan Google Sheets';
+          } else {
+            state.saveStatus = (res && res.error) ? res.error : 'Gagal memuat data Sheets';
+          }
+          if (typeof onComplete === 'function') onComplete(res);
+          render();
+        }).catch(function (err) {
+          state.saveStatus = 'Offline / Gagal akses Sheets';
+          if (typeof onComplete === 'function') onComplete({ ok: false, error: err.message });
+          render();
+        });
       }
 
       function getActivePeriod() {
@@ -306,6 +410,7 @@
           }
           state.loggedIn = true;
           render();
+          syncFromSheets(state.activePeriodeId);
         });
       }
 
@@ -345,6 +450,7 @@
           '    </div>' +
           '    <div class="flex items-center gap-3 shrink-0">' +
           '      <span id="autosave-indicator" class="text-xs font-medium text-slate-500 whitespace-nowrap">' + esc(state.saveStatus) + '</span>' +
+          '      <button id="btn-sync-now" class="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 whitespace-nowrap">Refresh Sheets</button>' +
           '      <button id="btn-logout" class="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 whitespace-nowrap">Keluar</button>' +
           '    </div>' +
           '  </div>' +
@@ -406,7 +512,7 @@
           '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Setelah PPh (' + (num(state.settings.pphPersen) * 100) + '%)</p><p class="text-xl font-bold font-mono text-emerald-700 mt-1">' + rp(totals.netto) + '</p></div>' +
           '  </div>' +
           '  <div class="flex flex-wrap items-center justify-between gap-3">' +
-          '    <div><h2 class="text-lg font-bold text-slate-900">Tagihan Kartu per Mobil</h2><p class="text-sm text-slate-500">Setiap ketikan tersimpan otomatis setelah 1,5 detik khusus untuk ' + esc(getActivePeriod().label) + '.</p></div>' +
+          '    <div><h2 class="text-lg font-bold text-slate-900">Tagihan Kartu per Mobil</h2><p class="text-sm text-slate-500">Ketik huruf awal mobil (misal "A" atau "T") untuk saran otomatis, atau ketik manual nama mobil apa saja. Tersimpan langsung ke Google Sheets untuk ' + esc(getActivePeriod().label) + '.</p></div>' +
           '    <button id="btn-add-vehicle" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 whitespace-nowrap">+ Tambah Mobil Baru</button>' +
           '  </div>' +
           (vehs.length === 0 ? '<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Belum ada kendaraan di periode ini. Klik "+ Tambah Mobil Baru" untuk memulai.</div>' : vehs.map(renderVehicleCard).join('')) +
@@ -427,7 +533,7 @@
           '<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">' +
           '  <div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">' +
           '    <div><label class="block text-xs font-medium text-slate-500 mb-1">No. Unit</label><input data-veh="' + v.id + '" data-field="noUnit" type="number" value="' + esc(v.noUnit || (idx + 1)) + '" class="veh-input w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" /></div>' +
-          '    <div><label class="block text-xs font-medium text-slate-500 mb-1">Unit Kendaraan</label><input data-veh="' + v.id + '" data-field="unit" type="text" value="' + esc(v.unit) + '" placeholder="Calya / Avanza / Zenix" class="veh-input w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+          '    <div><label class="block text-xs font-medium text-slate-500 mb-1">Unit Kendaraan</label><input list="car-models-list" data-veh="' + v.id + '" data-field="unit" type="text" value="' + esc(v.unit) + '" placeholder="Ketik huruf awal / nama mobil..." class="veh-input w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
           '    <div><label class="block text-xs font-medium text-slate-500 mb-1">No. Polisi</label><input data-veh="' + v.id + '" data-field="noPolisi" type="text" value="' + esc(v.noPolisi) + '" placeholder="T 1234 AB" class="veh-input w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" /></div>' +
           '    <div><label class="block text-xs font-medium text-slate-500 mb-1">Order</label><input data-veh="' + v.id + '" data-field="order" type="text" value="' + esc(v.order) + '" placeholder="MNC / DSO Setiabudhi" class="veh-input w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
           '    <div class="flex items-center justify-between sm:justify-end gap-2"><button data-del-veh="' + v.id + '" class="px-3 py-2 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50">Hapus Mobil</button></div>' +
@@ -468,34 +574,36 @@
           '    <div><h2 class="text-lg font-bold">Absensi Harian Karyawan</h2><p class="text-sm text-slate-500">Checklist cepat per tanggal untuk ' + esc(getActivePeriod().label) + '. Otomatis ditarik ke Gaji 2 Mingguan.</p></div>' +
           '    <div class="flex items-center gap-2"><label class="text-xs font-medium text-slate-600">Tanggal:</label><input id="absen-date" type="date" value="' + esc(state.selectedDate) + '" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" /></div>' +
           '  </div>' +
-          '  <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">' +
-          '    <div class="overflow-x-auto">' +
-          '      <table class="w-full text-sm">' +
-          '        <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">' +
-          '          <tr><th class="p-3 text-left">Pegawai</th><th class="p-3 text-left">Status Kehadiran</th><th class="p-3 text-right w-28">Lembur (Jam)</th><th class="p-3 text-left">Catatan</th><th class="p-3 text-right">Rekap Periode</th></tr>' +
-          '        </thead>' +
-          '        <tbody class="divide-y divide-slate-100">' +
-          state.employees.map(function (emp) {
-            var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === emp.id; }) || { status: '', lemburJam: 0, catatan: '' };
-            var sum = getAttendanceSummary(emp.id);
-            return '' +
-              '<tr>' +
-              '  <td class="p-3"><div class="font-semibold text-slate-900">' + esc(emp.nama) + '</div><div class="text-xs text-slate-500">' + esc(emp.jabatan) + ' · ' + esc(emp.skema) + '</div></td>' +
-              '  <td class="p-3"><div class="flex flex-wrap gap-1.5">' +
-              statuses.map(function (st) {
-                var act = rec.status === st;
-                return '<button data-absen-st="' + emp.id + '|' + st + '" class="px-2.5 py-1.5 text-xs font-medium rounded-md border ' + (act ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50') + '">' + st + '</button>';
+          (state.employees.length === 0
+            ? '<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Belum ada data pegawai. Tambahkan nama pegawai terlebih dahulu di tab <strong>Pegawai & Gaji</strong>.</div>'
+            : '<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">' +
+              '  <div class="overflow-x-auto">' +
+              '    <table class="w-full text-sm">' +
+              '      <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">' +
+              '        <tr><th class="p-3 text-left">Pegawai</th><th class="p-3 text-left">Status Kehadiran</th><th class="p-3 text-right w-28">Lembur (Jam)</th><th class="p-3 text-left">Catatan</th><th class="p-3 text-right">Rekap Periode</th></tr>' +
+              '      </thead>' +
+              '      <tbody class="divide-y divide-slate-100">' +
+              state.employees.map(function (emp) {
+                var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === emp.id; }) || { status: '', lemburJam: 0, catatan: '' };
+                var sum = getAttendanceSummary(emp.id);
+                return '' +
+                  '<tr>' +
+                  '  <td class="p-3"><div class="font-semibold text-slate-900">' + esc(emp.nama) + '</div><div class="text-xs text-slate-500">' + esc(emp.jabatan) + ' · ' + esc(emp.skema) + '</div></td>' +
+                  '  <td class="p-3"><div class="flex flex-wrap gap-1.5">' +
+                  statuses.map(function (st) {
+                    var act = rec.status === st;
+                    return '<button data-absen-st="' + emp.id + '|' + st + '" class="px-2.5 py-1.5 text-xs font-medium rounded-md border ' + (act ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50') + '">' + st + '</button>';
+                  }).join('') +
+                  '  </div></td>' +
+                  '  <td class="p-3"><input data-absen-lembur="' + emp.id + '" type="number" step="0.5" value="' + esc(rec.lemburJam || 0) + '" class="absen-meta w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-right font-mono" /></td>' +
+                  '  <td class="p-3"><input data-absen-note="' + emp.id + '" type="text" value="' + esc(rec.catatan || '') + '" placeholder="Catatan..." class="absen-meta w-full px-2.5 py-1.5 border border-slate-300 rounded-md" /></td>' +
+                  '  <td class="p-3 text-right font-mono text-xs text-slate-700">' + sum.hadir + ' Hari · ' + sum.lembur + ' Jam</td>' +
+                  '</tr>';
               }).join('') +
-              '  </div></td>' +
-              '  <td class="p-3"><input data-absen-lembur="' + emp.id + '" type="number" step="0.5" value="' + esc(rec.lemburJam || 0) + '" class="absen-meta w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-right font-mono" /></td>' +
-              '  <td class="p-3"><input data-absen-note="' + emp.id + '" type="text" value="' + esc(rec.catatan || '') + '" placeholder="Catatan..." class="absen-meta w-full px-2.5 py-1.5 border border-slate-300 rounded-md" /></td>' +
-              '  <td class="p-3 text-right font-mono text-xs text-slate-700">' + sum.hadir + ' Hari · ' + sum.lembur + ' Jam</td>' +
-              '</tr>';
-          }).join('') +
-          '        </tbody>' +
-          '      </table>' +
-          '    </div>' +
-          '  </div>' +
+              '      </tbody>' +
+              '    </table>' +
+              '  </div>' +
+              '</div>') +
           '</div>';
       }
 
@@ -515,27 +623,34 @@
           '        <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg">+ Simpan Pegawai</button>' +
           '      </form>' +
           '      <div class="divide-y divide-slate-100 border-t border-slate-100">' +
-          state.employees.map(function (e) {
-            return '<div class="py-2.5 flex items-center justify-between text-sm"><div><span class="font-semibold">' + esc(e.nama) + '</span> <span class="text-xs text-slate-500">· ' + esc(e.skema) + ' · ' + rp(e.upahPokok) + '</span></div><span class="text-xs font-mono text-amber-700">Kasbon: ' + rp(getActiveKasbonByEmployee(e.id)) + '</span></div>';
-          }).join('') +
+          (state.employees.length === 0
+            ? '<p class="py-4 text-xs text-slate-400 text-center">Belum ada pegawai terdaftar.</p>'
+            : state.employees.map(function (e) {
+                return '<div class="py-2.5 flex items-center justify-between gap-2 text-sm">' +
+                  '<div><span class="font-semibold">' + esc(e.nama) + '</span> <span class="text-xs text-slate-500">· ' + esc(e.jabatan) + ' (' + esc(e.skema) + ') · ' + rp(e.upahPokok) + '</span></div>' +
+                  '<div class="flex items-center gap-3 shrink-0"><span class="text-xs font-mono text-amber-700">Kasbon: ' + rp(getActiveKasbonByEmployee(e.id)) + '</span><button type="button" data-del-emp="' + e.id + '" class="text-xs text-red-600 hover:underline font-medium">Hapus</button></div>' +
+                  '</div>';
+              }).join('')) +
           '      </div>' +
           '    </div>' +
 
           '    <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">' +
           '      <h3 class="text-base font-bold">Catat Kasbon Karyawan Baru</h3>' +
           '      <form id="form-kasbon" class="grid grid-cols-2 gap-3">' +
-          '        <select id="kb-emp" class="px-3 py-2 text-sm border border-slate-300 rounded-lg">' +
-          state.employees.map(function (e) { return '<option value="' + e.id + '">' + esc(e.nama) + '</option>'; }).join('') +
+          '        <select id="kb-emp" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" ' + (state.employees.length === 0 ? 'disabled' : '') + '>' +
+          (state.employees.length === 0 ? '<option value="">-- Tambah pegawai dulu --</option>' : state.employees.map(function (e) { return '<option value="' + e.id + '">' + esc(e.nama) + '</option>'; }).join('')) +
           '        </select>' +
-          '        <input id="kb-nom" type="number" placeholder="Nominal Kasbon (Rp)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" required />' +
-          '        <input id="kb-ket" placeholder="Keterangan keperluan" class="col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg" />' +
-          '        <button type="submit" class="col-span-2 px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg">Simpan Kasbon Baru</button>' +
+          '        <input id="kb-nom" type="number" placeholder="Nominal Kasbon (Rp)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" required ' + (state.employees.length === 0 ? 'disabled' : '') + ' />' +
+          '        <input id="kb-ket" placeholder="Keterangan keperluan" class="col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg" ' + (state.employees.length === 0 ? 'disabled' : '') + ' />' +
+          '        <button type="submit" class="col-span-2 px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg disabled:opacity-50" ' + (state.employees.length === 0 ? 'disabled' : '') + '>Simpan Kasbon Baru</button>' +
           '      </form>' +
           '      <div class="divide-y divide-slate-100 border-t border-slate-100 max-h-52 overflow-y-auto">' +
-          state.kasbons.map(function (k) {
-            var sisa = Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
-            return '<div class="py-2 flex items-center justify-between text-xs"><div><span class="font-semibold text-slate-900">' + esc(k.namaPegawai) + '</span> · ' + esc(k.tanggal) + '<div class="text-slate-500">' + esc(k.keterangan) + '</div></div><div class="text-right font-mono"><div>Sisa: ' + rp(sisa) + '</div><div class="' + (sisa <= 0 ? 'text-emerald-700' : 'text-amber-700') + '">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</div></div></div>';
-          }).join('') +
+          (state.kasbons.length === 0
+            ? '<p class="py-4 text-xs text-slate-400 text-center">Belum ada catatan kasbon.</p>'
+            : state.kasbons.map(function (k) {
+                var sisa = Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
+                return '<div class="py-2 flex items-center justify-between text-xs"><div><span class="font-semibold text-slate-900">' + esc(k.namaPegawai) + '</span> · ' + esc(k.tanggal) + '<div class="text-slate-500">' + esc(k.keterangan) + '</div></div><div class="text-right font-mono"><div>Sisa: ' + rp(sisa) + '</div><div class="' + (sisa <= 0 ? 'text-emerald-700' : 'text-amber-700') + '">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</div></div></div>';
+              }).join('')) +
           '      </div>' +
           '    </div>' +
           '  </div>' +
@@ -543,13 +658,13 @@
           '  <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">' +
           '    <h3 class="text-base font-bold">Input Gaji 2 Mingguan (Auto-Tarik Absensi & Potong Kasbon)</h3>' +
           '    <form id="form-payroll" class="grid sm:grid-cols-5 gap-3 items-end">' +
-          '      <div><label class="block text-xs text-slate-500 mb-1">Pegawai</label><select id="pay-emp" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">' +
-          state.employees.map(function (e) { return '<option value="' + e.id + '">' + esc(e.nama) + ' (' + esc(e.skema) + ')</option>'; }).join('') +
+          '      <div><label class="block text-xs text-slate-500 mb-1">Pegawai</label><select id="pay-emp" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" ' + (state.employees.length === 0 ? 'disabled' : '') + '>' +
+          (state.employees.length === 0 ? '<option value="">-- Belum ada pegawai --</option>' : state.employees.map(function (e) { return '<option value="' + e.id + '">' + esc(e.nama) + ' (' + esc(e.skema) + ')</option>'; }).join('')) +
           '      </select></div>' +
-          '      <div><label class="block text-xs text-slate-500 mb-1">Gaji Kotor (Rp)</label><input id="pay-kotor" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" required /></div>' +
-          '      <div><label class="block text-xs text-slate-500 mb-1">Potong Kasbon (Rp)</label><input id="pay-potong" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" value="0" /></div>' +
+          '      <div><label class="block text-xs text-slate-500 mb-1">Gaji Kotor (Rp)</label><input id="pay-kotor" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" required ' + (state.employees.length === 0 ? 'disabled' : '') + ' /></div>' +
+          '      <div><label class="block text-xs text-slate-500 mb-1">Potong Kasbon (Rp)</label><input id="pay-potong" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" value="0" ' + (state.employees.length === 0 ? 'disabled' : '') + ' /></div>' +
           '      <div><label class="block text-xs text-slate-500 mb-1">Info Absen & Sisa Kasbon</label><div id="pay-preview" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono">-</div></div>' +
-          '      <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg">Bayar & Potong</button>' +
+          '      <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg disabled:opacity-50" ' + (state.employees.length === 0 ? 'disabled' : '') + '>Bayar & Potong</button>' +
           '    </form>' +
           '    <div class="overflow-x-auto border-t border-slate-100 pt-3">' +
           '      <table class="w-full text-sm">' +
@@ -606,10 +721,12 @@
           '        <button type="submit" class="col-span-2 px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg">Catat Mutasi Dana</button>' +
           '      </form>' +
           '      <div class="divide-y divide-slate-100 max-h-60 overflow-y-auto">' +
-          state.fundTransactions.slice().reverse().map(function (tx) {
-            var plus = tx.jenisMutasi === 'Masuk' || tx.jenisMutasi === 'Pengembalian';
-            return '<div class="py-2 flex justify-between text-xs"><div><span class="font-semibold">' + esc(tx.posDana) + '</span> · ' + esc(tx.jenisMutasi) + ' (' + esc(tx.tanggal) + ')<div class="text-slate-500">' + esc(tx.keterangan) + '</div></div><div class="font-mono font-semibold ' + (plus ? 'text-emerald-700' : 'text-red-600') + '">' + (plus ? '+' : '-') + rp(tx.nominal) + '</div></div>';
-          }).join('') +
+          (state.fundTransactions.length === 0
+            ? '<p class="py-4 text-xs text-slate-400 text-center">Belum ada mutasi 3 pos dana.</p>'
+            : state.fundTransactions.slice().reverse().map(function (tx) {
+                var plus = tx.jenisMutasi === 'Masuk' || tx.jenisMutasi === 'Pengembalian';
+                return '<div class="py-2 flex justify-between text-xs"><div><span class="font-semibold">' + esc(tx.posDana) + '</span> · ' + esc(tx.jenisMutasi) + ' (' + esc(tx.tanggal) + ')<div class="text-slate-500">' + esc(tx.keterangan) + '</div></div><div class="font-mono font-semibold ' + (plus ? 'text-emerald-700' : 'text-red-600') + '">' + (plus ? '+' : '-') + rp(tx.nominal) + '</div></div>';
+              }).join('')) +
           '      </div>' +
           '    </div>' +
 
@@ -622,9 +739,11 @@
           '        <button type="submit" class="col-span-2 px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg">Tambah Beban Bulanan</button>' +
           '      </form>' +
           '      <div class="divide-y divide-slate-100 max-h-60 overflow-y-auto">' +
-          periodExp.map(function (b) {
-            return '<div class="py-2 flex justify-between items-center text-xs"><div><span class="font-semibold">' + esc(b.kategori) + '</span> · ' + esc(b.deskripsi) + '</div><div class="flex items-center gap-2 font-mono"><span>' + rp(b.nominal) + '</span><button data-del-beban="' + b.id + '" class="text-red-600 hover:underline">Hapus</button></div></div>';
-          }).join('') +
+          (periodExp.length === 0
+            ? '<p class="py-4 text-xs text-slate-400 text-center">Belum ada beban bulanan di periode ini.</p>'
+            : periodExp.map(function (b) {
+                return '<div class="py-2 flex justify-between items-center text-xs"><div><span class="font-semibold">' + esc(b.kategori) + '</span> · ' + esc(b.deskripsi) + '</div><div class="flex items-center gap-2 font-mono"><span>' + rp(b.nominal) + '</span><button data-del-beban="' + b.id + '" class="text-red-600 hover:underline">Hapus</button></div></div>';
+              }).join('')) +
           '      </div>' +
           '    </div>' +
           '  </div>' +
@@ -637,21 +756,48 @@
         var activeP = getActivePeriod();
         var pphPct = (num(state.settings.pphPersen) * 100).toFixed(0);
 
+        var periodAbsensi = state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; });
+        var periodPayrolls = state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; });
+        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
+        var bal = getFundBalances();
+        var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
+        var totalGaji = periodPayrolls.reduce(function (s, x) { return s + roundMoney(x.gajiBersih); }, 0);
+        var labaBersih = totals.netto - totalBeban - totalGaji;
+        var pct = num(state.settings.bagiHasilPersen);
+        var bagiHasilNominal = Math.max(0, roundMoney(labaBersih * pct));
+
+        var docTabs = [
+          { id: 'rincian', label: 'Data Rincian Pekerjaan' },
+          { id: 'invoice', label: 'INVOICE Resmi' },
+          { id: 'absensi', label: 'Rekap Absensi' },
+          { id: 'gaji', label: 'Rekap Gaji & Kasbon' },
+          { id: 'dana', label: 'Laporan 3 Pos & Beban' }
+        ];
+
+        var printLabels = {
+          rincian: 'Cetak Rincian Pekerjaan (A4)',
+          invoice: 'Cetak INVOICE Resmi (A4)',
+          absensi: 'Cetak Rekap Absensi (A4)',
+          gaji: 'Cetak Rekap Gaji & Kasbon (A4)',
+          dana: 'Cetak Laporan 3 Pos & Beban (A4)'
+        };
+
         return '' +
           '<div class="space-y-6">' +
           '  <div class="no-print bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">' +
-          '    <div class="inline-flex p-1 bg-slate-100 rounded-lg">' +
-          '      <button data-print-view="rincian" class="px-3 py-1.5 text-xs font-semibold rounded-md ' + (state.printMode === 'rincian' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600') + '">Data Rincian Pekerjaan</button>' +
-          '      <button data-print-view="invoice" class="px-3 py-1.5 text-xs font-semibold rounded-md ' + (state.printMode === 'invoice' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600') + '">INVOICE Resmi</button>' +
+          '    <div class="flex flex-wrap p-1 bg-slate-100 rounded-lg gap-1">' +
+          docTabs.map(function (d) {
+            return '<button data-print-view="' + d.id + '" class="px-3 py-1.5 text-xs font-semibold rounded-md ' + (state.printMode === d.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900') + '">' + d.label + '</button>';
+          }).join('') +
           '    </div>' +
           '    <div class="flex flex-wrap items-center gap-2">' +
-          '      <button id="btn-print-rincian" class="px-3.5 py-2 text-xs font-semibold border border-slate-300 bg-white rounded-lg hover:bg-slate-50">Cetak Rincian Saja (A4)</button>' +
-          '      <button id="btn-print-invoice" class="px-3.5 py-2 text-xs font-semibold border border-slate-300 bg-white rounded-lg hover:bg-slate-50">Cetak INVOICE Saja (A4)</button>' +
-          '      <button id="btn-export-xlsx" class="px-4 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">Download Excel (.xlsx) 2 Sheet Siap Print</button>' +
+          '      <button id="btn-print-active" class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">' + esc(printLabels[state.printMode] || 'Cetak Dokumen (A4)') + '</button>' +
+          '      <button id="btn-export-xlsx" class="px-4 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">Download Excel (.xlsx) Lengkap</button>' +
           '    </div>' +
           '  </div>' +
 
-          '  <div class="print-doc-rincian print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'rincian' ? 'hidden print:block' : '') + '">' +
+          // 1. DATA RINCIAN PEKERJAAN (FORMAT TETAP)
+          '  <div class="print-doc-rincian print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'rincian' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-base font-bold uppercase">Data Rincian Tagihan Pekerjaan Vendor — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
           '      <div class="text-right text-xs"><p class="font-semibold">' + esc(IDENTITAS.klien) + '</p><p>' + esc(activeP.label) + '</p></div>' +
@@ -695,7 +841,8 @@
           '    </div>' +
           '  </div>' +
 
-          '  <div class="print-doc-invoice print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'invoice' ? 'hidden print:block' : '') + '">' +
+          // 2. INVOICE RESMI (FORMAT TETAP)
+          '  <div class="print-doc-invoice print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'invoice' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-4 mb-5 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-2xl font-bold tracking-tight">' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600 mt-1">' + esc(IDENTITAS.alamatVendor) + '</p><p class="text-xs text-slate-600">Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
           '      <div class="text-right"><p class="text-xl font-bold tracking-wider">INVOICE</p><p class="text-xs text-slate-600 mt-1">Periode: ' + esc(activeP.label) + '</p><p class="text-xs font-mono">No: INV/' + esc(activeP.id) + '</p></div>' +
@@ -740,6 +887,129 @@
           '      </div>' +
           '    </div>' +
           '  </div>' +
+
+          // 3. REKAP ABSENSI (BARU)
+          '  <div class="print-doc-absensi print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'absensi' ? 'hidden' : '') + '">' +
+          '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
+          '      <div><h2 class="text-base font-bold uppercase">Rekapitulasi Absensi Karyawan — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
+          '      <div class="text-right text-xs"><p class="font-semibold">Laporan Internal</p><p>' + esc(activeP.label) + '</p></div>' +
+          '    </div>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">A. Ringkasan Kehadiran per Pegawai</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400 mb-6">' +
+          '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">NO</th><th class="border border-slate-400 p-1.5 text-left">NAMA PEGAWAI</th><th class="border border-slate-400 p-1.5 text-left">JABATAN</th><th class="border border-slate-400 p-1.5 text-left">SKEMA</th><th class="border border-slate-400 p-1.5 text-right">TOTAL HADIR</th><th class="border border-slate-400 p-1.5 text-right">TOTAL LEMBUR (JAM)</th></tr></thead>' +
+          '      <tbody>' +
+          (state.employees.length === 0
+            ? '<tr><td colspan="6" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada data pegawai.</td></tr>'
+            : state.employees.map(function (emp, idx) {
+                var sum = getAttendanceSummary(emp.id);
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + (idx + 1) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(emp.nama) + '</td><td class="border border-slate-300 p-1.5">' + esc(emp.jabatan) + '</td><td class="border border-slate-300 p-1.5">' + esc(emp.skema) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + sum.hadir + ' Hari</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + sum.lembur + ' Jam</td></tr>';
+              }).join('')) +
+          '      </tbody>' +
+          '    </table>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">B. Log Absensi Harian (' + esc(activeP.label) + ')</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400">' +
+          '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">TANGGAL</th><th class="border border-slate-400 p-1.5 text-left">NAMA PEGAWAI</th><th class="border border-slate-400 p-1.5 text-center">STATUS</th><th class="border border-slate-400 p-1.5 text-right">LEMBUR (JAM)</th><th class="border border-slate-400 p-1.5 text-left">CATATAN</th></tr></thead>' +
+          '      <tbody>' +
+          (periodAbsensi.length === 0
+            ? '<tr><td colspan="5" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada catatan absensi di periode ini.</td></tr>'
+            : periodAbsensi.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); }).map(function (a) {
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(a.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(a.namaPegawai) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(a.status) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + num(a.lemburJam) + '</td><td class="border border-slate-300 p-1.5">' + esc(a.catatan) + '</td></tr>';
+              }).join('')) +
+          '      </tbody>' +
+          '    </table>' +
+          '    <div class="avoid-break mt-10 grid grid-cols-2 gap-8 text-center text-xs">' +
+          '      <div><p>Dibuat oleh,</p><p class="font-semibold">Koordinator Lapangan</p><div class="h-16"></div><p class="font-bold underline">' + esc(IDENTITAS.koordinator) + '</p></div>' +
+          '      <div><p>Mengetahui,</p><p class="font-semibold">Direktur Vendor CINDA</p><div class="h-16"></div><p class="font-bold underline">' + esc(IDENTITAS.direktur) + '</p></div>' +
+          '    </div>' +
+          '  </div>' +
+
+          // 4. REKAP GAJI & KASBON (BARU)
+          '  <div class="print-doc-gaji print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'gaji' ? 'hidden' : '') + '">' +
+          '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
+          '      <div><h2 class="text-base font-bold uppercase">Rekap Pembayaran Gaji & Kasbon — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
+          '      <div class="text-right text-xs"><p class="font-semibold">Laporan Internal</p><p>' + esc(activeP.label) + '</p></div>' +
+          '    </div>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">A. Daftar Pembayaran Gaji (' + esc(activeP.label) + ')</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400 mb-6">' +
+          '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">NO</th><th class="border border-slate-400 p-1.5 text-left">NAMA PEGAWAI</th><th class="border border-slate-400 p-1.5 text-left">SKEMA</th><th class="border border-slate-400 p-1.5 text-right">HADIR / LEMBUR</th><th class="border border-slate-400 p-1.5 text-right">GAJI KOTOR</th><th class="border border-slate-400 p-1.5 text-right">POTONG KASBON</th><th class="border border-slate-400 p-1.5 text-right">GAJI BERSIH</th></tr></thead>' +
+          '      <tbody>' +
+          (periodPayrolls.length === 0
+            ? '<tr><td colspan="7" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada pembayaran gaji di periode ini.</td></tr>'
+            : periodPayrolls.map(function (g, idx) {
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + (idx + 1) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(g.namaPegawai) + '</td><td class="border border-slate-300 p-1.5">' + esc(g.skema) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + g.totalHadir + ' hr / ' + g.totalLembur + ' jm</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(g.gajiKotor) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(g.potongKasbon) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono font-bold">' + rp(g.gajiBersih) + '</td></tr>';
+              }).join('')) +
+          '      </tbody>' +
+          '      <tfoot>' +
+          '        <tr class="font-bold bg-slate-100"><td colspan="4" class="border border-slate-400 p-2 text-right">TOTAL GAJI PERIODE</td><td class="border border-slate-400 p-2 text-right font-mono">' + rp(periodPayrolls.reduce(function (s, x) { return s + roundMoney(x.gajiKotor); }, 0)) + '</td><td class="border border-slate-400 p-2 text-right font-mono">' + rp(periodPayrolls.reduce(function (s, x) { return s + roundMoney(x.potongKasbon); }, 0)) + '</td><td class="border border-slate-400 p-2 text-right font-mono">' + rp(totalGaji) + '</td></tr>' +
+          '      </tfoot>' +
+          '    </table>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">B. Status Saldo Kasbon Karyawan</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400">' +
+          '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">TANGGAL</th><th class="border border-slate-400 p-1.5 text-left">NAMA PEGAWAI</th><th class="border border-slate-400 p-1.5 text-left">KETERANGAN</th><th class="border border-slate-400 p-1.5 text-right">NOMINAL AWAL</th><th class="border border-slate-400 p-1.5 text-right">TERBAYAR</th><th class="border border-slate-400 p-1.5 text-right">SISA KASBON</th><th class="border border-slate-400 p-1.5 text-center">STATUS</th></tr></thead>' +
+          '      <tbody>' +
+          (state.kasbons.length === 0
+            ? '<tr><td colspan="7" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada data kasbon.</td></tr>'
+            : state.kasbons.map(function (k) {
+                var sisa = Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(k.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(k.namaPegawai) + '</td><td class="border border-slate-300 p-1.5">' + esc(k.keterangan) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(k.nominalAwal) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(k.terbayar) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono font-bold">' + rp(sisa) + '</td><td class="border border-slate-300 p-1.5 text-center">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</td></tr>';
+              }).join('')) +
+          '      </tbody>' +
+          '    </table>' +
+          '    <div class="avoid-break mt-10 grid grid-cols-2 gap-8 text-center text-xs">' +
+          '      <div><p>Dibuat oleh,</p><p class="font-semibold">Koordinator Lapangan</p><div class="h-16"></div><p class="font-bold underline">' + esc(IDENTITAS.koordinator) + '</p></div>' +
+          '      <div><p>Disetujui oleh,</p><p class="font-semibold">Direktur Vendor CINDA</p><div class="h-16"></div><p class="font-bold underline">' + esc(IDENTITAS.direktur) + '</p></div>' +
+          '    </div>' +
+          '  </div>' +
+
+          // 5. LAPORAN 3 POS DANA & BEBAN (BARU)
+          '  <div class="print-doc-dana print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'dana' ? 'hidden' : '') + '">' +
+          '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
+          '      <div><h2 class="text-base font-bold uppercase">Laporan 3 Pos Dana, Beban & Bagi Hasil — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
+          '      <div class="text-right text-xs"><p class="font-semibold">Laporan Keuangan Internal</p><p>' + esc(activeP.label) + '</p></div>' +
+          '    </div>' +
+          '    <div class="grid grid-cols-3 gap-3 mb-5 text-xs">' +
+          '      <div class="border border-slate-400 p-2.5"><p class="text-slate-500">Saldo Pos 1: Kas</p><p class="font-mono font-bold text-sm mt-0.5">' + rp(bal['Kas']) + '</p></div>' +
+          '      <div class="border border-slate-400 p-2.5"><p class="text-slate-500">Saldo Pos 2: Dana Darurat</p><p class="font-mono font-bold text-sm mt-0.5">' + rp(bal['Dana Darurat']) + '</p></div>' +
+          '      <div class="border border-slate-400 p-2.5"><p class="text-slate-500">Saldo Pos 3: Dana Talang</p><p class="font-mono font-bold text-sm mt-0.5">' + rp(bal['Dana Talang']) + '</p></div>' +
+          '    </div>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">A. Perhitungan Laba & Bagi Hasil (' + esc(activeP.label) + ')</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400 mb-6">' +
+          '      <tbody>' +
+          '        <tr><td class="border border-slate-300 p-1.5">Tagihan Netto (Setelah PPh ' + pphPct + '%)</td><td class="border border-slate-300 p-1.5 text-right font-mono font-semibold">' + rp(totals.netto) + '</td></tr>' +
+          '        <tr><td class="border border-slate-300 p-1.5">Total Pembayaran Gaji Periode</td><td class="border border-slate-300 p-1.5 text-right font-mono">(' + rp(totalGaji) + ')</td></tr>' +
+          '        <tr><td class="border border-slate-300 p-1.5">Total Beban Pasti Bulanan</td><td class="border border-slate-300 p-1.5 text-right font-mono">(' + rp(totalBeban) + ')</td></tr>' +
+          '        <tr class="bg-slate-100 font-bold"><td class="border border-slate-400 p-1.5">Estimasi Laba Bersih Operasional</td><td class="border border-slate-400 p-1.5 text-right font-mono">' + rp(labaBersih) + '</td></tr>' +
+          '        <tr class="bg-slate-900 text-white font-bold"><td class="border border-slate-400 p-1.5">Porsi Bagi Hasil Miftah–Cinda (' + (pct * 100).toFixed(1) + '%)</td><td class="border border-slate-400 p-1.5 text-right font-mono">' + rp(bagiHasilNominal) + '</td></tr>' +
+          '      </tbody>' +
+          '    </table>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">B. Rincian Beban Pasti Bulanan (' + esc(activeP.label) + ')</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400 mb-6">' +
+          '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">TANGGAL</th><th class="border border-slate-400 p-1.5 text-left">KATEGORI</th><th class="border border-slate-400 p-1.5 text-left">DESKRIPSI</th><th class="border border-slate-400 p-1.5 text-right">NOMINAL</th></tr></thead>' +
+          '      <tbody>' +
+          (periodExp.length === 0
+            ? '<tr><td colspan="4" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada beban bulanan di periode ini.</td></tr>'
+            : periodExp.map(function (b) {
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(b.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(b.kategori) + '</td><td class="border border-slate-300 p-1.5">' + esc(b.deskripsi) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(b.nominal) + '</td></tr>';
+              }).join('')) +
+          '      </tbody>' +
+          '    </table>' +
+          '    <h3 class="text-xs font-bold uppercase mb-2">C. Riwayat Mutasi 3 Pos Dana (Kas, Dana Darurat, Dana Talang)</h3>' +
+          '    <table class="w-full text-xs border-collapse border border-slate-400">' +
+          '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">TANGGAL</th><th class="border border-slate-400 p-1.5 text-left">POS DANA</th><th class="border border-slate-400 p-1.5 text-center">JENIS MUTASI</th><th class="border border-slate-400 p-1.5 text-left">KETERANGAN</th><th class="border border-slate-400 p-1.5 text-right">NOMINAL</th></tr></thead>' +
+          '      <tbody>' +
+          (state.fundTransactions.length === 0
+            ? '<tr><td colspan="5" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada mutasi 3 pos dana.</td></tr>'
+            : state.fundTransactions.map(function (tx) {
+                var plus = tx.jenisMutasi === 'Masuk' || tx.jenisMutasi === 'Pengembalian';
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(tx.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(tx.posDana) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(tx.jenisMutasi) + '</td><td class="border border-slate-300 p-1.5">' + esc(tx.keterangan) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + (plus ? '+' : '-') + rp(tx.nominal) + '</td></tr>';
+              }).join('')) +
+          '      </tbody>' +
+          '    </table>' +
+          '    <div class="avoid-break mt-10 grid grid-cols-2 gap-8 text-center text-xs">' +
+          '      <div><p>Dibuat oleh,</p><p class="font-semibold">Koordinator Lapangan</p><div class="h-16"></div><p class="font-bold underline">' + esc(IDENTITAS.koordinator) + '</p></div>' +
+          '      <div><p>Disetujui oleh,</p><p class="font-semibold">Direktur Vendor CINDA</p><div class="h-16"></div><p class="font-bold underline">' + esc(IDENTITAS.direktur) + '</p></div>' +
+          '    </div>' +
+          '  </div>' +
           '</div>';
       }
 
@@ -757,7 +1027,7 @@
           '  </div>' +
           '  <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">' +
           '    <h3 class="text-base font-bold">Koneksi Google Apps Script (Web App URL)</h3>' +
-          '    <p class="text-xs text-slate-500">Tempel URL deployment Web App Google Apps Script Anda untuk sinkronisasi langsung ke 12 tab Google Sheets.</p>' +
+          '    <p class="text-xs text-slate-500">Terhubung langsung ke 12 tab Google Sheets (tanpa penyimpanan lokal browser).</p>' +
           '    <form id="form-gas" class="space-y-3">' +
           '      <input id="gas-url" type="url" value="' + esc(state.gasUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" />' +
           '      <div class="flex flex-wrap gap-2">' +
@@ -771,13 +1041,14 @@
           '</div>';
       }
 
-      function exportTwoSheetXlsx() {
+      function exportAllSheetsXlsx() {
         if (typeof XLSX === 'undefined') return;
         var vehs = getActiveVehicles();
         var totals = getBillingTotals();
         var activeP = getActivePeriod();
         var pphPct = (num(state.settings.pphPersen) * 100).toFixed(0);
 
+        // Sheet 1: Rincian_Pekerjaan
         var rData = [
           ['DATA RINCIAN TAGIHAN PEKERJAAN VENDOR — ' + IDENTITAS.vendor],
           ['Klien: ' + IDENTITAS.klien + ' | ' + activeP.label],
@@ -809,6 +1080,7 @@
         wsRincian['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
         wsRincian['!sheetViews'] = [{ showGridLines: true }];
 
+        // Sheet 2: INVOICE
         var iData = [
           ['INVOICE RESMI — VENDOR ' + IDENTITAS.vendor],
           [IDENTITAS.alamatVendor + ' | Telp: ' + IDENTITAS.telpVendor],
@@ -840,10 +1112,69 @@
         wsInvoice['!cols'] = [{wch:5},{wch:22},{wch:14},{wch:20},{wch:13},{wch:20}];
         wsInvoice['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
 
+        // Sheet 3: Rekap_Absensi
+        var absData = [
+          ['REKAPITULASI ABSENSI KARYAWAN — ' + IDENTITAS.vendor],
+          [activeP.label],
+          [],
+          ['TANGGAL', 'NAMA PEGAWAI', 'STATUS', 'LEMBUR (JAM)', 'CATATAN']
+        ];
+        state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }).forEach(function (a) {
+          absData.push([a.tanggal, a.namaPegawai, a.status, num(a.lemburJam), a.catatan || '']);
+        });
+        var wsAbs = XLSX.utils.aoa_to_sheet(absData);
+        wsAbs['!cols'] = [{wch:14},{wch:22},{wch:14},{wch:14},{wch:28}];
+        wsAbs['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+
+        // Sheet 4: Rekap_Gaji_Kasbon
+        var gajiData = [
+          ['REKAP GAJI & KASBON — ' + IDENTITAS.vendor],
+          [activeP.label],
+          [],
+          ['NAMA PEGAWAI', 'SKEMA', 'HADIR', 'LEMBUR (JAM)', 'GAJI KOTOR', 'POTONG KASBON', 'GAJI BERSIH']
+        ];
+        state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; }).forEach(function (g) {
+          gajiData.push([g.namaPegawai, g.skema, g.totalHadir, g.totalLembur, g.gajiKotor, g.potongKasbon, g.gajiBersih]);
+        });
+        gajiData.push([]);
+        gajiData.push(['DAFTAR KASBON KARYAWAN']);
+        gajiData.push(['TANGGAL', 'NAMA PEGAWAI', 'NOMINAL AWAL', 'TERBAYAR', 'SISA KASBON', 'KETERANGAN']);
+        state.kasbons.forEach(function (k) {
+          var sisa = Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
+          gajiData.push([k.tanggal, k.namaPegawai, k.nominalAwal, k.terbayar, sisa, k.keterangan || '']);
+        });
+        var wsGaji = XLSX.utils.aoa_to_sheet(gajiData);
+        wsGaji['!cols'] = [{wch:20},{wch:16},{wch:14},{wch:14},{wch:16},{wch:16},{wch:16}];
+        wsGaji['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+
+        // Sheet 5: Laporan_3_Pos_Dana
+        var bal = getFundBalances();
+        var danaData = [
+          ['LAPORAN 3 POS DANA & BEBAN — ' + IDENTITAS.vendor],
+          [activeP.label],
+          [],
+          ['POS DANA', 'SALDO SAAT INI'],
+          ['Kas', bal['Kas']],
+          ['Dana Darurat', bal['Dana Darurat']],
+          ['Dana Talang', bal['Dana Talang']],
+          [],
+          ['MUTASI 3 POS DANA'],
+          ['TANGGAL', 'POS DANA', 'JENIS MUTASI', 'NOMINAL', 'KETERANGAN']
+        ];
+        state.fundTransactions.forEach(function (tx) {
+          danaData.push([tx.tanggal, tx.posDana, tx.jenisMutasi, tx.nominal, tx.keterangan || '']);
+        });
+        var wsDana = XLSX.utils.aoa_to_sheet(danaData);
+        wsDana['!cols'] = [{wch:14},{wch:18},{wch:18},{wch:16},{wch:30}];
+        wsDana['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+
         var wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, wsRincian, 'Rincian_Pekerjaan');
         XLSX.utils.book_append_sheet(wb, wsInvoice, 'INVOICE');
-        XLSX.writeFile(wb, 'Tagihan_CINDA_' + activeP.id + '.xlsx');
+        XLSX.utils.book_append_sheet(wb, wsAbs, 'Rekap_Absensi');
+        XLSX.utils.book_append_sheet(wb, wsGaji, 'Rekap_Gaji_Kasbon');
+        XLSX.utils.book_append_sheet(wb, wsDana, 'Laporan_3_Pos_Dana');
+        XLSX.writeFile(wb, 'Administrasi_CINDA_' + activeP.id + '.xlsx');
       }
 
       function bindWorkspace() {
@@ -853,15 +1184,26 @@
         var logoutBtn = document.getElementById('btn-logout');
         if (logoutBtn) logoutBtn.addEventListener('click', function () { state.loggedIn = false; render(); });
 
+        var syncNowBtn = document.getElementById('btn-sync-now');
+        if (syncNowBtn) syncNowBtn.addEventListener('click', function () { syncFromSheets(state.activePeriodeId); });
+
         document.querySelectorAll('[data-periode]').forEach(function (btn) {
-          btn.addEventListener('click', function () { state.activePeriodeId = btn.getAttribute('data-periode'); persistLocal(); render(); });
+          btn.addEventListener('click', function () {
+            state.activePeriodeId = btn.getAttribute('data-periode');
+            render();
+            syncFromSheets(state.activePeriodeId);
+          });
         });
 
         var monthSel = document.getElementById('month-select');
         if (monthSel) monthSel.addEventListener('change', function () {
           var parts = monthSel.value.split('|');
           var found = state.periods.find(function (p) { return p.bulan === parts[0] && String(p.tahun) === parts[1]; });
-          if (found) { state.activePeriodeId = found.id; persistLocal(); render(); }
+          if (found) {
+            state.activePeriodeId = found.id;
+            render();
+            syncFromSheets(state.activePeriodeId);
+          }
         });
 
         var btnOpenMonth = document.getElementById('btn-open-month');
@@ -879,8 +1221,9 @@
             state.periods.push({ id: id15, bulan: nextBulan, tahun: nextTahun, siklus: 'Tgl 15', label: 'Periode Tanggal 15 - ' + nextBulan + ' ' + nextTahun });
           }
           state.activePeriodeId = id1;
-          persistLocal();
-          callGas('openMonth', { bulan: nextBulan, tahun: nextTahun });
+          callGas('openMonth', { bulan: nextBulan, tahun: nextTahun }).then(function () {
+            syncFromSheets(id1);
+          });
           render();
         });
 
@@ -941,7 +1284,7 @@
             var veh = state.vehicles.find(function (v) { return v.id === vid; });
             if (veh) {
               veh[field] = field === 'noUnit' ? num(inp.value) : inp.value;
-              scheduleAutoSave(true);
+              scheduleAutoSave();
             }
           });
         });
@@ -962,7 +1305,7 @@
             veh.items.forEach(function (x) { uP = roundPanel(uP + roundPanel(x.panel)); uT = roundMoney(uT + roundMoney(roundPanel(x.panel) * roundMoney(x.hargaPanel))); });
             var totEl = document.querySelector('[data-veh-total="' + vid + '"]');
             if (totEl) totEl.textContent = 'Sub Total: ' + fmtPanel(uP) + ' Panel · ' + rp(uT);
-            scheduleAutoSave(true);
+            scheduleAutoSave();
           });
         });
 
@@ -980,8 +1323,12 @@
               rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: state.selectedDate, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: st, lemburJam: 0, catatan: '' };
               state.attendance.push(rec);
             } else { rec.status = st; }
-            persistLocal();
-            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) });
+            state.saveStatus = 'Menyimpan absensi...';
+            updateSaveStatusDOM();
+            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) }).then(function (r) {
+              state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
+              updateSaveStatusDOM();
+            });
             render();
           });
         });
@@ -997,8 +1344,12 @@
               state.attendance.push(rec);
             }
             if (isLembur) rec.lemburJam = num(inp.value); else rec.catatan = inp.value;
-            persistLocal();
-            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) });
+            state.saveStatus = 'Menyimpan absensi...';
+            updateSaveStatusDOM();
+            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) }).then(function (r) {
+              state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
+              updateSaveStatusDOM();
+            });
             render();
           });
         });
@@ -1007,28 +1358,53 @@
         var formEmp = document.getElementById('form-emp');
         if (formEmp) formEmp.addEventListener('submit', function (e) {
           e.preventDefault();
-          var emp = { id: uid('emp'), nama: document.getElementById('emp-nama').value, jabatan: document.getElementById('emp-jabatan').value, skema: document.getElementById('emp-skema').value, upahPokok: roundMoney(document.getElementById('emp-upah').value), tarifLembur: roundMoney(document.getElementById('emp-lembur').value), aktif: true };
+          var emp = { id: uid('emp'), nama: document.getElementById('emp-nama').value.trim(), jabatan: document.getElementById('emp-jabatan').value.trim(), skema: document.getElementById('emp-skema').value, upahPokok: roundMoney(document.getElementById('emp-upah').value), tarifLembur: roundMoney(document.getElementById('emp-lembur').value), aktif: true };
           state.employees.push(emp);
-          persistLocal();
-          callGas('saveEmployee', { employee: emp });
+          state.saveStatus = 'Menyimpan pegawai...';
+          updateSaveStatusDOM();
+          callGas('saveEmployee', { employee: emp }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan pegawai';
+            updateSaveStatusDOM();
+          });
           render();
+        });
+
+        document.querySelectorAll('[data-del-emp]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var empId = btn.getAttribute('data-del-emp');
+            var emp = state.employees.find(function (x) { return x.id === empId; });
+            if (!confirm('Hapus pegawai "' + (emp ? emp.nama : empId) + '" dari daftar aktif?')) return;
+            state.employees = state.employees.filter(function (x) { return x.id !== empId; });
+            state.saveStatus = 'Menghapus pegawai di Sheets...';
+            updateSaveStatusDOM();
+            callGas('deleteEmployee', { pegawaiId: empId }).then(function (r) {
+              state.saveStatus = (r && r.ok) ? 'Pegawai dihapus di Sheets' : 'Gagal hapus di Sheets';
+              updateSaveStatusDOM();
+            });
+            render();
+          });
         });
 
         var formKb = document.getElementById('form-kasbon');
         if (formKb) formKb.addEventListener('submit', function (e) {
           e.preventDefault();
           var empId = document.getElementById('kb-emp').value;
+          if (!empId) return;
           var emp = state.employees.find(function (x) { return x.id === empId; });
           var kb = { id: uid('kb'), periodeId: state.activePeriodeId, tanggal: todayStr(), pegawaiId: empId, namaPegawai: emp ? emp.nama : '', nominalAwal: roundMoney(document.getElementById('kb-nom').value), terbayar: 0, keterangan: document.getElementById('kb-ket').value };
           state.kasbons.push(kb);
-          persistLocal();
-          callGas('saveKasbon', { kasbon: kb });
+          state.saveStatus = 'Menyimpan kasbon...';
+          updateSaveStatusDOM();
+          callGas('saveKasbon', { kasbon: kb }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan kasbon';
+            updateSaveStatusDOM();
+          });
           render();
         });
 
         var payEmp = document.getElementById('pay-emp');
         function refreshPayPreview() {
-          if (!payEmp) return;
+          if (!payEmp || !payEmp.value) return;
           var empId = payEmp.value;
           var emp = state.employees.find(function (x) { return x.id === empId; });
           var sum = getAttendanceSummary(empId);
@@ -1043,19 +1419,26 @@
           var potInp = document.getElementById('pay-potong');
           if (potInp && sisaKb > 0 && num(potInp.value) === 0) potInp.value = sisaKb;
         }
-        if (payEmp) { refreshPayPreview(); payEmp.addEventListener('change', function () { document.getElementById('pay-kotor').value = ''; document.getElementById('pay-potong').value = '0'; refreshPayPreview(); }); }
+        if (payEmp && payEmp.value) {
+          refreshPayPreview();
+          payEmp.addEventListener('change', function () {
+            document.getElementById('pay-kotor').value = '';
+            document.getElementById('pay-potong').value = '0';
+            refreshPayPreview();
+          });
+        }
 
         var formPay = document.getElementById('form-payroll');
         if (formPay) formPay.addEventListener('submit', function (e) {
           e.preventDefault();
           var empId = document.getElementById('pay-emp').value;
+          if (!empId) return;
           var emp = state.employees.find(function (x) { return x.id === empId; });
           var sum = getAttendanceSummary(empId);
           var kotor = roundMoney(document.getElementById('pay-kotor').value);
           var potong = Math.min(roundMoney(document.getElementById('pay-potong').value), getActiveKasbonByEmployee(empId));
           var pay = { id: uid('pay'), periodeId: state.activePeriodeId, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', skema: emp ? emp.skema : 'Borongan', totalHadir: sum.hadir, totalLembur: sum.lembur, gajiKotor: kotor, potongKasbon: potong, gajiBersih: Math.max(0, kotor - potong), tanggalBayar: todayStr() };
           state.payrolls.push(pay);
-          // Potong kasbon FIFO
           var rem = potong;
           state.kasbons.forEach(function (k) {
             if (k.pegawaiId === empId && rem > 0) {
@@ -1065,8 +1448,12 @@
               rem -= b;
             }
           });
-          persistLocal();
-          callGas('savePayroll', { payroll: pay });
+          state.saveStatus = 'Menyimpan gaji...';
+          updateSaveStatusDOM();
+          callGas('savePayroll', { payroll: pay }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan gaji';
+            updateSaveStatusDOM();
+          });
           render();
         });
 
@@ -1076,8 +1463,12 @@
           e.preventDefault();
           var tx = { id: uid('ft'), periodeId: state.activePeriodeId, tanggal: todayStr(), posDana: document.getElementById('fund-pos').value, jenisMutasi: document.getElementById('fund-jenis').value, nominal: roundMoney(document.getElementById('fund-nom').value), keterangan: document.getElementById('fund-ket').value };
           state.fundTransactions.push(tx);
-          persistLocal();
-          callGas('saveFundTx', { tx: tx });
+          state.saveStatus = 'Menyimpan mutasi dana...';
+          updateSaveStatusDOM();
+          callGas('saveFundTx', { tx: tx }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan mutasi';
+            updateSaveStatusDOM();
+          });
           render();
         });
 
@@ -1086,8 +1477,12 @@
           e.preventDefault();
           var b = { id: uid('ex'), periodeId: state.activePeriodeId, tanggal: todayStr(), kategori: document.getElementById('beban-kat').value, deskripsi: document.getElementById('beban-desc').value, nominal: roundMoney(document.getElementById('beban-nom').value) };
           state.expenses.push(b);
-          persistLocal();
-          callGas('saveBeban', { beban: b });
+          state.saveStatus = 'Menyimpan beban...';
+          updateSaveStatusDOM();
+          callGas('saveBeban', { beban: b }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan beban';
+            updateSaveStatusDOM();
+          });
           render();
         });
 
@@ -1095,8 +1490,12 @@
           btn.addEventListener('click', function () {
             var bid = btn.getAttribute('data-del-beban');
             state.expenses = state.expenses.filter(function (x) { return x.id !== bid; });
-            persistLocal();
-            callGas('deleteBeban', { bebanId: bid });
+            state.saveStatus = 'Menghapus beban...';
+            updateSaveStatusDOM();
+            callGas('deleteBeban', { bebanId: bid }).then(function (r) {
+              state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal hapus beban';
+              updateSaveStatusDOM();
+            });
             render();
           });
         });
@@ -1105,18 +1504,13 @@
         document.querySelectorAll('[data-print-view]').forEach(function (btn) {
           btn.addEventListener('click', function () { state.printMode = btn.getAttribute('data-print-view'); render(); });
         });
-        var btnPR = document.getElementById('btn-print-rincian');
-        if (btnPR) btnPR.addEventListener('click', function () {
-          document.body.setAttribute('data-print-doc', 'rincian');
-          window.print();
-        });
-        var btnPI = document.getElementById('btn-print-invoice');
-        if (btnPI) btnPI.addEventListener('click', function () {
-          document.body.setAttribute('data-print-doc', 'invoice');
+        var btnPrintActive = document.getElementById('btn-print-active');
+        if (btnPrintActive) btnPrintActive.addEventListener('click', function () {
+          document.body.setAttribute('data-print-doc', state.printMode || 'rincian');
           window.print();
         });
         var btnXlsx = document.getElementById('btn-export-xlsx');
-        if (btnXlsx) btnXlsx.addEventListener('click', exportTwoSheetXlsx);
+        if (btnXlsx) btnXlsx.addEventListener('click', exportAllSheetsXlsx);
 
         // Pengaturan & GAS
         var formSet = document.getElementById('form-settings');
@@ -1125,8 +1519,12 @@
           state.settings.tarifStandar = roundMoney(document.getElementById('set-tarif').value);
           state.settings.pphPersen = num(document.getElementById('set-pph').value);
           state.settings.bagiHasilPersen = num(document.getElementById('set-bagihasil').value);
-          persistLocal();
-          callGas('saveSettings', { settings: state.settings });
+          state.saveStatus = 'Menyimpan pengaturan...';
+          updateSaveStatusDOM();
+          callGas('saveSettings', { settings: state.settings }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan pengaturan';
+            updateSaveStatusDOM();
+          });
           render();
         });
 
@@ -1134,9 +1532,8 @@
         if (formGas) formGas.addEventListener('submit', function (e) {
           e.preventDefault();
           state.gasUrl = document.getElementById('gas-url').value.trim();
-          persistLocal();
           var st = document.getElementById('gas-status');
-          if (st) st.textContent = 'URL GAS tersimpan.';
+          if (st) st.textContent = 'URL GAS diperbarui untuk sesi aktif.';
         });
 
         var btnGasInit = document.getElementById('btn-gas-init');
@@ -1152,23 +1549,12 @@
         if (btnGasPull) btnGasPull.addEventListener('click', function () {
           var st = document.getElementById('gas-status');
           if (st) st.textContent = 'Menarik data dari Google Sheets...';
-          callGas('getState', { periodeId: state.activePeriodeId }).then(function (res) {
-            if (res && res.ok) {
-              if (res.periods && res.periods.length) state.periods = res.periods;
-              if (res.vehicles) state.vehicles = state.vehicles.filter(function (v) { return v.periodeId !== state.activePeriodeId; }).concat(res.vehicles);
-              if (res.employees && res.employees.length) state.employees = res.employees;
-              if (res.attendance) state.attendance = state.attendance.filter(function (a) { return a.periodeId !== state.activePeriodeId; }).concat(res.attendance);
-              if (res.payrolls) state.payrolls = state.payrolls.filter(function (p) { return p.periodeId !== state.activePeriodeId; }).concat(res.payrolls);
-              if (res.kasbons) state.kasbons = res.kasbons;
-              if (res.expenses) state.expenses = state.expenses.filter(function (x) { return x.periodeId !== state.activePeriodeId; }).concat(res.expenses);
-              if (res.fundTransactions) state.fundTransactions = res.fundTransactions;
-              if (res.settings) state.settings = res.settings;
-              persistLocal();
-              render();
-            } else if (st) {
-              st.textContent = (res && res.error) ? res.error : 'Gagal menarik data.';
+          syncFromSheets(state.activePeriodeId, function (res) {
+            var stAfter = document.getElementById('gas-status');
+            if (stAfter) {
+              stAfter.textContent = (res && res.ok) ? 'Data berhasil ditarik dari Google Sheets.' : ((res && res.error) || 'Gagal menarik data.');
             }
-          }).catch(function (err) { if (st) st.textContent = 'Error: ' + err.message; });
+          });
         });
       }
 
