@@ -6,6 +6,7 @@
   <title>CINDA Admin — Sistem Administrasi Vendor & Tagihan Bengkel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -194,7 +195,7 @@
         return {
           loggedIn: false,
           gasUrl: GAS_WEB_APP_URL,
-          activeTab: 'tagihan',
+          activeTab: 'beranda',
           activePeriodeId: p1,
           saveStatus: 'Siap sinkron ke Google Sheets',
           selectedDate: todayStr(),
@@ -217,6 +218,14 @@
       // Tanpa localStorage: seluruh data tersimpan murni di memori sesi & langsung disinkronkan ke Google Sheets
       var state = defaultState();
       var autoSaveTimer = null;
+      var dashboardCharts = [];
+
+      function destroyDashboardCharts() {
+        dashboardCharts.forEach(function (ch) {
+          if (ch && typeof ch.destroy === 'function') ch.destroy();
+        });
+        dashboardCharts = [];
+      }
 
       function scheduleAutoSave() {
         state.saveStatus = 'Menyimpan ke Sheets...';
@@ -309,8 +318,8 @@
         return state.vehicles.filter(function (v) { return v.periodeId === state.activePeriodeId; });
       }
 
-      function getBillingTotals() {
-        var vehs = getActiveVehicles();
+      function getBillingTotalsForPeriode(periodeId) {
+        var vehs = state.vehicles.filter(function (v) { return v.periodeId === periodeId; });
         var grandTotal = 0;
         var totalPanel = 0;
         vehs.forEach(function (v) {
@@ -323,7 +332,11 @@
         });
         var pph = roundMoney(grandTotal * num(state.settings.pphPersen));
         var netto = roundMoney(grandTotal - pph);
-        return { grandTotal: grandTotal, totalPanel: totalPanel, pph: pph, netto: netto };
+        return { unitCount: vehs.length, grandTotal: grandTotal, totalPanel: totalPanel, pph: pph, netto: netto };
+      }
+
+      function getBillingTotals() {
+        return getBillingTotalsForPeriode(state.activePeriodeId);
       }
 
       function getFundBalances() {
@@ -348,6 +361,14 @@
         return sisa;
       }
 
+      function getTotalSisaKasbon() {
+        var total = 0;
+        state.kasbons.forEach(function (k) {
+          total += Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
+        });
+        return total;
+      }
+
       function getAttendanceSummary(empId) {
         var hadir = 0;
         var lembur = 0;
@@ -361,6 +382,7 @@
       }
 
       function render() {
+        destroyDashboardCharts();
         var root = document.getElementById('app');
         if (!state.loggedIn) {
           root.innerHTML = renderLogin();
@@ -369,6 +391,9 @@
         }
         root.innerHTML = renderWorkspace();
         bindWorkspace();
+        if (state.activeTab === 'beranda') {
+          initDashboardCharts();
+        }
       }
 
       function renderLogin() {
@@ -421,6 +446,7 @@
         var pTgl15 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 15'; });
 
         var tabs = [
+          { id: 'beranda', label: 'Beranda' },
           { id: 'tagihan', label: 'Tagihan Mobil' },
           { id: 'absensi', label: 'Absensi' },
           { id: 'gaji', label: 'Pegawai & Gaji' },
@@ -490,13 +516,180 @@
 
       function renderActiveTab() {
         switch (state.activeTab) {
+          case 'beranda': return renderHomeTab();
           case 'tagihan': return renderBillingTab();
           case 'absensi': return renderAttendanceTab();
           case 'gaji': return renderPayrollTab();
           case 'dana': return renderFundsTab();
           case 'dokumen': return renderDocumentsTab();
           case 'pengaturan': return renderSettingsTab();
-          default: return renderBillingTab();
+          default: return renderHomeTab();
+        }
+      }
+
+      function renderHomeTab() {
+        var activeP = getActivePeriod();
+        var vehs = getActiveVehicles();
+        var totals = getBillingTotals();
+        var bal = getFundBalances();
+        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
+        var periodPay = state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; });
+        var periodAbs = state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; });
+        var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
+        var totalGaji = periodPay.reduce(function (s, x) { return s + roundMoney(x.gajiBersih); }, 0);
+        var sisaKasbon = getTotalSisaKasbon();
+        var labaBersih = totals.netto - totalBeban - totalGaji;
+        var pct = num(state.settings.bagiHasilPersen);
+        var bagiHasil = Math.max(0, roundMoney(labaBersih * pct));
+
+        return '' +
+          '<div class="no-print space-y-6">' +
+          '  <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">' +
+          '    <div>' +
+          '      <p class="text-xs font-medium text-slate-500">Ringkasan Operasional Vendor — ' + esc(IDENTITAS.vendor) + '</p>' +
+          '      <h1 class="text-xl font-bold text-slate-900 mt-0.5">' + esc(activeP.label) + '</h1>' +
+          '      <p class="text-xs text-slate-600 mt-1">Mitra: ' + esc(IDENTITAS.klien) + ' · Tarif Standar: <span class="font-mono font-semibold">' + rp(state.settings.tarifStandar) + '/panel</span> · PPh: <span class="font-mono font-semibold">' + (num(state.settings.pphPersen) * 100).toFixed(0) + '%</span></p>' +
+          '    </div>' +
+          '    <div class="flex flex-wrap gap-2">' +
+          '      <button data-jump-tab="tagihan" class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">+ Input Tagihan Mobil</button>' +
+          '      <button data-jump-tab="absensi" class="px-3.5 py-2 text-xs font-semibold bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50">Isi Absensi (' + periodAbs.length + ' log)</button>' +
+          '      <button data-jump-tab="dokumen" class="px-3.5 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">Cetak & Excel</button>' +
+          '    </div>' +
+          '  </div>' +
+
+          '  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
+          '      <p class="text-xs text-slate-500">Grand Total Tagihan</p>' +
+          '      <p class="text-xl font-bold font-mono text-slate-900 mt-1">' + rp(totals.grandTotal) + '</p>' +
+          '      <p class="text-xs text-slate-500 font-mono mt-1">' + vehs.length + ' Unit · ' + fmtPanel(totals.totalPanel) + ' Panel</p>' +
+          '    </div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
+          '      <p class="text-xs text-slate-500">Tagihan Netto (Setelah PPh)</p>' +
+          '      <p class="text-xl font-bold font-mono text-emerald-700 mt-1">' + rp(totals.netto) + '</p>' +
+          '      <p class="text-xs text-slate-500 font-mono mt-1">PPh: ' + rp(totals.pph) + '</p>' +
+          '    </div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
+          '      <p class="text-xs text-slate-500">Total Gaji & Beban Periode</p>' +
+          '      <p class="text-xl font-bold font-mono text-slate-900 mt-1">' + rp(totalGaji + totalBeban) + '</p>' +
+          '      <p class="text-xs text-slate-500 font-mono mt-1">Gaji: ' + rp(totalGaji) + ' · Beban: ' + rp(totalBeban) + '</p>' +
+          '    </div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
+          '      <p class="text-xs text-slate-500">Estimasi Laba & Bagi Hasil (' + (pct * 100).toFixed(0) + '%)</p>' +
+          '      <p class="text-xl font-bold font-mono ' + (labaBersih >= 0 ? 'text-slate-900' : 'text-red-600') + ' mt-1">' + rp(labaBersih) + '</p>' +
+          '      <p class="text-xs text-emerald-700 font-mono mt-1">Bagi Hasil: ' + rp(bagiHasil) + '</p>' +
+          '    </div>' +
+          '  </div>' +
+
+          '  <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Karyawan Aktif</p><p class="text-lg font-bold font-mono mt-1">' + state.employees.length + ' Orang</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Sisa Kasbon Aktif</p><p class="text-lg font-bold font-mono text-amber-700 mt-1">' + rp(sisaKasbon) + '</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Pos 1 · Kas</p><p class="text-lg font-bold font-mono mt-1">' + rp(bal['Kas']) + '</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Pos 2 · Dana Darurat</p><p class="text-lg font-bold font-mono text-amber-700 mt-1">' + rp(bal['Dana Darurat']) + '</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4 col-span-2 lg:col-span-1"><p class="text-xs text-slate-500">Pos 3 · Dana Talang</p><p class="text-lg font-bold font-mono text-blue-700 mt-1">' + rp(bal['Dana Talang']) + '</p></div>' +
+          '  </div>' +
+
+          '  <div class="grid lg:grid-cols-3 gap-6">' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-5">' +
+          '      <h2 class="text-sm font-bold text-slate-900">Komposisi 3 Pos Dana & Beban</h2>' +
+          '      <p class="text-xs text-slate-500 mb-4">Saldo Kas, Dana Darurat, Dana Talang & Beban periode ini</p>' +
+          '      <div class="h-64"><canvas id="chart-funds-doughnut"></canvas></div>' +
+          '    </div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-5">' +
+          '      <h2 class="text-sm font-bold text-slate-900">Perbandingan Tgl 1 vs Tgl 15</h2>' +
+          '      <p class="text-xs text-slate-500 mb-4">Tagihan kotor & netto pada ' + esc(activeP.bulan + ' ' + activeP.tahun) + '</p>' +
+          '      <div class="h-64"><canvas id="chart-period-bar"></canvas></div>' +
+          '    </div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-5">' +
+          '      <h2 class="text-sm font-bold text-slate-900">Tren Tagihan Netto per Periode</h2>' +
+          '      <p class="text-xs text-slate-500 mb-4">Pergerakan tagihan bersih lintas siklus tercatat</p>' +
+          '      <div class="h-64"><canvas id="chart-trend-line"></canvas></div>' +
+          '    </div>' +
+          '  </div>' +
+          '</div>';
+      }
+
+      function initDashboardCharts() {
+        if (typeof Chart === 'undefined') return;
+        var activeP = getActivePeriod();
+        var bal = getFundBalances();
+        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
+        var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
+
+        var ctx1 = document.getElementById('chart-funds-doughnut');
+        if (ctx1) {
+          dashboardCharts.push(new Chart(ctx1, {
+            type: 'doughnut',
+            data: {
+              labels: ['Kas', 'Dana Darurat', 'Dana Talang', 'Beban Periode'],
+              datasets: [{
+                data: [
+                  Math.max(0, roundMoney(bal['Kas'])),
+                  Math.max(0, roundMoney(bal['Dana Darurat'])),
+                  Math.max(0, roundMoney(bal['Dana Talang'])),
+                  Math.max(0, roundMoney(totalBeban))
+                ],
+                backgroundColor: ['#0f172a', '#d97706', '#2563eb', '#059669'],
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+            }
+          }));
+        }
+
+        var monthPeriods = state.periods.filter(function (p) { return p.bulan === activeP.bulan && p.tahun === activeP.tahun; });
+        var p1 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 1'; });
+        var p15 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 15'; });
+        var t1 = p1 ? getBillingTotalsForPeriode(p1.id) : { grandTotal: 0, netto: 0 };
+        var t15 = p15 ? getBillingTotalsForPeriode(p15.id) : { grandTotal: 0, netto: 0 };
+
+        var ctx2 = document.getElementById('chart-period-bar');
+        if (ctx2) {
+          dashboardCharts.push(new Chart(ctx2, {
+            type: 'bar',
+            data: {
+              labels: ['Periode Tgl 1', 'Periode Tgl 15'],
+              datasets: [
+                { label: 'Grand Total', data: [t1.grandTotal, t15.grandTotal], backgroundColor: '#334155', borderRadius: 4 },
+                { label: 'Netto (Setelah PPh)', data: [t1.netto, t15.netto], backgroundColor: '#059669', borderRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+              scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 11 } } } }
+            }
+          }));
+        }
+
+        var trendPeriods = state.periods.slice(-6);
+        var ctx3 = document.getElementById('chart-trend-line');
+        if (ctx3) {
+          dashboardCharts.push(new Chart(ctx3, {
+            type: 'line',
+            data: {
+              labels: trendPeriods.map(function (p) { return p.siklus + ' ' + p.bulan.slice(0, 3); }),
+              datasets: [{
+                label: 'Tagihan Netto',
+                data: trendPeriods.map(function (p) { return getBillingTotalsForPeriode(p.id).netto; }),
+                borderColor: '#0f172a',
+                backgroundColor: 'rgba(15, 23, 42, 0.1)',
+                tension: 0.25,
+                fill: true,
+                pointRadius: 3
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+              scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } }
+            }
+          }));
         }
       }
 
@@ -1180,6 +1373,9 @@
       function bindWorkspace() {
         document.querySelectorAll('[data-tab]').forEach(function (btn) {
           btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-tab'); render(); });
+        });
+        document.querySelectorAll('[data-jump-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-jump-tab'); render(); });
         });
         var logoutBtn = document.getElementById('btn-logout');
         if (logoutBtn) logoutBtn.addEventListener('click', function () { state.loggedIn = false; render(); });
