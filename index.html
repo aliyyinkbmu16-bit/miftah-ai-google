@@ -6,7 +6,6 @@
   <title>CINDA Admin — Sistem Administrasi Vendor & Tagihan Bengkel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -183,86 +182,7 @@
       function esc(s) {
         return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       }
-      function todayStr() { return normalizeDateKey(new Date().toISOString()); }
-
-      function pad2(n) { return ('0' + n).slice(-2); }
-
-      function normalizeDateKey(val) {
-        if (!val && val !== 0) return '';
-        var s = String(val).trim();
-        if (!s) return '';
-        var mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-        if (mIso) {
-          return mIso[1] + '-' + pad2(parseInt(mIso[2], 10)) + '-' + pad2(parseInt(mIso[3], 10));
-        }
-        var d = new Date(s);
-        if (!isNaN(d.getTime())) {
-          var parts = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Jakarta',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-          }).formatToParts(d);
-          var y = '', m = '', day = '';
-          parts.forEach(function (p) {
-            if (p.type === 'year') y = p.value;
-            if (p.type === 'month') m = p.value;
-            if (p.type === 'day') day = p.value;
-          });
-          if (y && m && day) return y + '-' + m + '-' + day;
-        }
-        return s.slice(0, 10);
-      }
-
-      function formatShortDateId(val) {
-        var key = normalizeDateKey(val);
-        var m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (m) return m[3] + '/' + m[2] + '/' + m[1];
-        return key || String(val || '');
-      }
-
-      function formatInvoiceCode(periodeId, activePeriod) {
-        var key = normalizeDateKey(periodeId);
-        var m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        var siklusKode = (activePeriod && activePeriod.siklus === 'Tgl 15') ? 'P15' : 'P01';
-        if (m) {
-          return 'INV/' + m[1] + m[2] + '/' + siklusKode + '-' + m[3];
-        }
-        var clean = String(periodeId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
-        return 'INV/' + (clean || 'DOC');
-      }
-
-      function dedupeAttendanceList(list) {
-        var map = {};
-        var order = [];
-        (list || []).forEach(function (a) {
-          if (!a) return;
-          var pid = String(a.periodeId || '');
-          var tglKey = normalizeDateKey(a.tanggal);
-          var empId = String(a.pegawaiId || '');
-          var empName = String(a.namaPegawai || '').trim().toLowerCase();
-          var key = pid + '|' + tglKey + '|' + (empId || empName);
-          var item = Object.assign({}, a, {
-            tanggal: tglKey || String(a.tanggal || ''),
-            lemburJam: num(a.lemburJam),
-            catatan: a.catatan || ''
-          });
-          if (!map.hasOwnProperty(key)) {
-            map[key] = item;
-            order.push(key);
-          } else {
-            // Gabungkan / pertahankan data terbaru jika ada duplikat di tanggal & pegawai yang sama
-            var prev = map[key];
-            map[key] = Object.assign({}, prev, item, {
-              status: item.status || prev.status,
-              lemburJam: item.lemburJam || prev.lemburJam || 0,
-              catatan: item.catatan || prev.catatan || ''
-            });
-          }
-        });
-        return order.map(function (k) { return map[k]; });
-      }
-
+      function todayStr() { return new Date().toISOString().slice(0, 10); }
 
       function defaultState() {
         var now = new Date();
@@ -274,10 +194,10 @@
         return {
           loggedIn: false,
           gasUrl: GAS_WEB_APP_URL,
-          activeTab: 'beranda',
+          activeTab: 'tagihan',
           activePeriodeId: p1,
           saveStatus: 'Siap sinkron ke Google Sheets',
-          selectedDate: normalizeDateKey(new Date().toISOString()),
+          selectedDate: todayStr(),
           printMode: 'rincian',
           settings: { tarifStandar: 155000, pphPersen: 0.02, bagiHasilPersen: 0.10 },
           periods: [
@@ -297,14 +217,6 @@
       // Tanpa localStorage: seluruh data tersimpan murni di memori sesi & langsung disinkronkan ke Google Sheets
       var state = defaultState();
       var autoSaveTimer = null;
-      var dashboardCharts = [];
-
-      function destroyDashboardCharts() {
-        dashboardCharts.forEach(function (ch) {
-          if (ch && typeof ch.destroy === 'function') ch.destroy();
-        });
-        dashboardCharts = [];
-      }
 
       function scheduleAutoSave() {
         state.saveStatus = 'Menyimpan ke Sheets...';
@@ -346,34 +258,66 @@
         return callGas('getState', { periodeId: targetPeriode }).then(function (res) {
           if (res && res.ok) {
             if (res.periods && res.periods.length) {
-              state.periods = res.periods;
+              state.periods = res.periods.map(function (p) {
+                return Object.assign({}, p, { id: normalizeDateKey(p.id) || p.id });
+              });
               if (!state.periods.some(function (p) { return p.id === state.activePeriodeId; })) {
                 state.activePeriodeId = state.periods[0].id;
               }
             }
-            var pid = state.activePeriodeId;
+            var pid = normalizeDateKey(state.activePeriodeId) || state.activePeriodeId;
+            state.activePeriodeId = pid;
             if (Array.isArray(res.vehicles)) {
-              state.vehicles = state.vehicles.filter(function (v) { return v.periodeId !== pid; }).concat(res.vehicles);
+              var normVehicles = res.vehicles.map(function (v) {
+                var vPid = normalizeDateKey(v.periodeId) || pid;
+                return Object.assign({}, v, {
+                  periodeId: vPid,
+                  items: Array.isArray(v.items) ? v.items.map(function (it) {
+                    return Object.assign({}, it, { periodeId: normalizeDateKey(it.periodeId) || vPid });
+                  }) : []
+                });
+              });
+              state.vehicles = state.vehicles.filter(function (v) { return normalizeDateKey(v.periodeId) !== pid; }).concat(normVehicles);
             }
             if (Array.isArray(res.employees)) {
               state.employees = res.employees.filter(function (e) { return e.aktif !== false; });
             }
             if (Array.isArray(res.attendance)) {
-              var otherAbs = state.attendance.filter(function (a) { return a.periodeId !== pid; });
-              var incomingAbs = res.attendance.filter(function (a) { return a.periodeId === pid; });
-              state.attendance = dedupeAttendanceList(otherAbs.concat(dedupeAttendanceList(incomingAbs)));
+              state.attendance = state.attendance.filter(function (a) { return a.periodeId !== pid; }).concat(res.attendance);
             }
             if (Array.isArray(res.payrolls)) {
-              state.payrolls = state.payrolls.filter(function (p) { return p.periodeId !== pid; }).concat(res.payrolls);
+              var normPay = res.payrolls.map(function (p) {
+                return Object.assign({}, p, {
+                  periodeId: normalizeDateKey(p.periodeId) || pid,
+                  tanggalBayar: normalizeDateKey(p.tanggalBayar) || p.tanggalBayar
+                });
+              });
+              state.payrolls = state.payrolls.filter(function (p) { return normalizeDateKey(p.periodeId) !== pid; }).concat(normPay);
             }
             if (Array.isArray(res.kasbons)) {
-              state.kasbons = res.kasbons;
+              state.kasbons = res.kasbons.map(function (k) {
+                return Object.assign({}, k, {
+                  periodeId: normalizeDateKey(k.periodeId) || k.periodeId,
+                  tanggal: normalizeDateKey(k.tanggal) || k.tanggal
+                });
+              });
             }
             if (Array.isArray(res.expenses)) {
-              state.expenses = state.expenses.filter(function (x) { return x.periodeId !== pid; }).concat(res.expenses);
+              var normExp = res.expenses.map(function (x) {
+                return Object.assign({}, x, {
+                  periodeId: normalizeDateKey(x.periodeId) || pid,
+                  tanggal: normalizeDateKey(x.tanggal) || x.tanggal
+                });
+              });
+              state.expenses = state.expenses.filter(function (x) { return normalizeDateKey(x.periodeId) !== pid; }).concat(normExp);
             }
             if (Array.isArray(res.fundTransactions)) {
-              state.fundTransactions = res.fundTransactions;
+              state.fundTransactions = res.fundTransactions.map(function (tx) {
+                return Object.assign({}, tx, {
+                  periodeId: normalizeDateKey(tx.periodeId) || tx.periodeId,
+                  tanggal: normalizeDateKey(tx.tanggal) || tx.tanggal
+                });
+              });
             }
             if (res.settings) {
               state.settings = Object.assign({}, state.settings, res.settings);
@@ -396,11 +340,12 @@
       }
 
       function getActiveVehicles() {
-        return state.vehicles.filter(function (v) { return v.periodeId === state.activePeriodeId; });
+        var activeKey = normalizeDateKey(state.activePeriodeId) || state.activePeriodeId;
+        return state.vehicles.filter(function (v) { return (normalizeDateKey(v.periodeId) || v.periodeId) === activeKey; });
       }
 
-      function getBillingTotalsForPeriode(periodeId) {
-        var vehs = state.vehicles.filter(function (v) { return v.periodeId === periodeId; });
+      function getBillingTotals() {
+        var vehs = getActiveVehicles();
         var grandTotal = 0;
         var totalPanel = 0;
         vehs.forEach(function (v) {
@@ -413,11 +358,7 @@
         });
         var pph = roundMoney(grandTotal * num(state.settings.pphPersen));
         var netto = roundMoney(grandTotal - pph);
-        return { unitCount: vehs.length, grandTotal: grandTotal, totalPanel: totalPanel, pph: pph, netto: netto };
-      }
-
-      function getBillingTotals() {
-        return getBillingTotalsForPeriode(state.activePeriodeId);
+        return { grandTotal: grandTotal, totalPanel: totalPanel, pph: pph, netto: netto };
       }
 
       function getFundBalances() {
@@ -442,29 +383,19 @@
         return sisa;
       }
 
-      function getTotalSisaKasbon() {
-        var total = 0;
-        state.kasbons.forEach(function (k) {
-          total += Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
-        });
-        return total;
-      }
-
       function getAttendanceSummary(empId) {
         var hadir = 0;
         var lembur = 0;
-        var filtered = dedupeAttendanceList(state.attendance.filter(function (a) {
-          return a.periodeId === state.activePeriodeId && a.pegawaiId === empId;
-        }));
-        filtered.forEach(function (a) {
-          hadir += a.status === 'Hadir' ? 1 : (a.status === '1/2 Hari' ? 0.5 : 0);
-          lembur += num(a.lemburJam);
+        state.attendance.forEach(function (a) {
+          if (a.periodeId === state.activePeriodeId && a.pegawaiId === empId) {
+            hadir += a.status === 'Hadir' ? 1 : (a.status === '1/2 Hari' ? 0.5 : 0);
+            lembur += num(a.lemburJam);
+          }
         });
         return { hadir: hadir, lembur: lembur };
       }
 
       function render() {
-        destroyDashboardCharts();
         var root = document.getElementById('app');
         if (!state.loggedIn) {
           root.innerHTML = renderLogin();
@@ -473,9 +404,6 @@
         }
         root.innerHTML = renderWorkspace();
         bindWorkspace();
-        if (state.activeTab === 'beranda') {
-          initDashboardCharts();
-        }
       }
 
       function renderLogin() {
@@ -528,7 +456,6 @@
         var pTgl15 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 15'; });
 
         var tabs = [
-          { id: 'beranda', label: 'Beranda' },
           { id: 'tagihan', label: 'Tagihan Mobil' },
           { id: 'absensi', label: 'Absensi' },
           { id: 'gaji', label: 'Pegawai & Gaji' },
@@ -598,180 +525,13 @@
 
       function renderActiveTab() {
         switch (state.activeTab) {
-          case 'beranda': return renderHomeTab();
           case 'tagihan': return renderBillingTab();
           case 'absensi': return renderAttendanceTab();
           case 'gaji': return renderPayrollTab();
           case 'dana': return renderFundsTab();
           case 'dokumen': return renderDocumentsTab();
           case 'pengaturan': return renderSettingsTab();
-          default: return renderHomeTab();
-        }
-      }
-
-      function renderHomeTab() {
-        var activeP = getActivePeriod();
-        var vehs = getActiveVehicles();
-        var totals = getBillingTotals();
-        var bal = getFundBalances();
-        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
-        var periodPay = state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; });
-        var periodAbs = state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; });
-        var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
-        var totalGaji = periodPay.reduce(function (s, x) { return s + roundMoney(x.gajiBersih); }, 0);
-        var sisaKasbon = getTotalSisaKasbon();
-        var labaBersih = totals.netto - totalBeban - totalGaji;
-        var pct = num(state.settings.bagiHasilPersen);
-        var bagiHasil = Math.max(0, roundMoney(labaBersih * pct));
-
-        return '' +
-          '<div class="no-print space-y-6">' +
-          '  <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">' +
-          '    <div>' +
-          '      <p class="text-xs font-medium text-slate-500">Ringkasan Operasional Vendor — ' + esc(IDENTITAS.vendor) + '</p>' +
-          '      <h1 class="text-xl font-bold text-slate-900 mt-0.5">' + esc(activeP.label) + '</h1>' +
-          '      <p class="text-xs text-slate-600 mt-1">Mitra: ' + esc(IDENTITAS.klien) + ' · Tarif Standar: <span class="font-mono font-semibold">' + rp(state.settings.tarifStandar) + '/panel</span> · PPh: <span class="font-mono font-semibold">' + (num(state.settings.pphPersen) * 100).toFixed(0) + '%</span></p>' +
-          '    </div>' +
-          '    <div class="flex flex-wrap gap-2">' +
-          '      <button data-jump-tab="tagihan" class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">+ Input Tagihan Mobil</button>' +
-          '      <button data-jump-tab="absensi" class="px-3.5 py-2 text-xs font-semibold bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50">Isi Absensi (' + periodAbs.length + ' log)</button>' +
-          '      <button data-jump-tab="dokumen" class="px-3.5 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">Cetak & Excel</button>' +
-          '    </div>' +
-          '  </div>' +
-
-          '  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
-          '      <p class="text-xs text-slate-500">Grand Total Tagihan</p>' +
-          '      <p class="text-xl font-bold font-mono text-slate-900 mt-1">' + rp(totals.grandTotal) + '</p>' +
-          '      <p class="text-xs text-slate-500 font-mono mt-1">' + vehs.length + ' Unit · ' + fmtPanel(totals.totalPanel) + ' Panel</p>' +
-          '    </div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
-          '      <p class="text-xs text-slate-500">Tagihan Netto (Setelah PPh)</p>' +
-          '      <p class="text-xl font-bold font-mono text-emerald-700 mt-1">' + rp(totals.netto) + '</p>' +
-          '      <p class="text-xs text-slate-500 font-mono mt-1">PPh: ' + rp(totals.pph) + '</p>' +
-          '    </div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
-          '      <p class="text-xs text-slate-500">Total Gaji & Beban Periode</p>' +
-          '      <p class="text-xl font-bold font-mono text-slate-900 mt-1">' + rp(totalGaji + totalBeban) + '</p>' +
-          '      <p class="text-xs text-slate-500 font-mono mt-1">Gaji: ' + rp(totalGaji) + ' · Beban: ' + rp(totalBeban) + '</p>' +
-          '    </div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4">' +
-          '      <p class="text-xs text-slate-500">Estimasi Laba & Bagi Hasil (' + (pct * 100).toFixed(0) + '%)</p>' +
-          '      <p class="text-xl font-bold font-mono ' + (labaBersih >= 0 ? 'text-slate-900' : 'text-red-600') + ' mt-1">' + rp(labaBersih) + '</p>' +
-          '      <p class="text-xs text-emerald-700 font-mono mt-1">Bagi Hasil: ' + rp(bagiHasil) + '</p>' +
-          '    </div>' +
-          '  </div>' +
-
-          '  <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Karyawan Aktif</p><p class="text-lg font-bold font-mono mt-1">' + state.employees.length + ' Orang</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Sisa Kasbon Aktif</p><p class="text-lg font-bold font-mono text-amber-700 mt-1">' + rp(sisaKasbon) + '</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Pos 1 · Kas</p><p class="text-lg font-bold font-mono mt-1">' + rp(bal['Kas']) + '</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Pos 2 · Dana Darurat</p><p class="text-lg font-bold font-mono text-amber-700 mt-1">' + rp(bal['Dana Darurat']) + '</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4 col-span-2 lg:col-span-1"><p class="text-xs text-slate-500">Pos 3 · Dana Talang</p><p class="text-lg font-bold font-mono text-blue-700 mt-1">' + rp(bal['Dana Talang']) + '</p></div>' +
-          '  </div>' +
-
-          '  <div class="grid lg:grid-cols-3 gap-6">' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-5">' +
-          '      <h2 class="text-sm font-bold text-slate-900">Komposisi 3 Pos Dana & Beban</h2>' +
-          '      <p class="text-xs text-slate-500 mb-4">Saldo Kas, Dana Darurat, Dana Talang & Beban periode ini</p>' +
-          '      <div class="h-64"><canvas id="chart-funds-doughnut"></canvas></div>' +
-          '    </div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-5">' +
-          '      <h2 class="text-sm font-bold text-slate-900">Perbandingan Tgl 1 vs Tgl 15</h2>' +
-          '      <p class="text-xs text-slate-500 mb-4">Tagihan kotor & netto pada ' + esc(activeP.bulan + ' ' + activeP.tahun) + '</p>' +
-          '      <div class="h-64"><canvas id="chart-period-bar"></canvas></div>' +
-          '    </div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-5">' +
-          '      <h2 class="text-sm font-bold text-slate-900">Tren Tagihan Netto per Periode</h2>' +
-          '      <p class="text-xs text-slate-500 mb-4">Pergerakan tagihan bersih lintas siklus tercatat</p>' +
-          '      <div class="h-64"><canvas id="chart-trend-line"></canvas></div>' +
-          '    </div>' +
-          '  </div>' +
-          '</div>';
-      }
-
-      function initDashboardCharts() {
-        if (typeof Chart === 'undefined') return;
-        var activeP = getActivePeriod();
-        var bal = getFundBalances();
-        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
-        var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
-
-        var ctx1 = document.getElementById('chart-funds-doughnut');
-        if (ctx1) {
-          dashboardCharts.push(new Chart(ctx1, {
-            type: 'doughnut',
-            data: {
-              labels: ['Kas', 'Dana Darurat', 'Dana Talang', 'Beban Periode'],
-              datasets: [{
-                data: [
-                  Math.max(0, roundMoney(bal['Kas'])),
-                  Math.max(0, roundMoney(bal['Dana Darurat'])),
-                  Math.max(0, roundMoney(bal['Dana Talang'])),
-                  Math.max(0, roundMoney(totalBeban))
-                ],
-                backgroundColor: ['#0f172a', '#d97706', '#2563eb', '#059669'],
-                borderWidth: 1
-              }]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
-            }
-          }));
-        }
-
-        var monthPeriods = state.periods.filter(function (p) { return p.bulan === activeP.bulan && p.tahun === activeP.tahun; });
-        var p1 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 1'; });
-        var p15 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 15'; });
-        var t1 = p1 ? getBillingTotalsForPeriode(p1.id) : { grandTotal: 0, netto: 0 };
-        var t15 = p15 ? getBillingTotalsForPeriode(p15.id) : { grandTotal: 0, netto: 0 };
-
-        var ctx2 = document.getElementById('chart-period-bar');
-        if (ctx2) {
-          dashboardCharts.push(new Chart(ctx2, {
-            type: 'bar',
-            data: {
-              labels: ['Periode Tgl 1', 'Periode Tgl 15'],
-              datasets: [
-                { label: 'Grand Total', data: [t1.grandTotal, t15.grandTotal], backgroundColor: '#334155', borderRadius: 4 },
-                { label: 'Netto (Setelah PPh)', data: [t1.netto, t15.netto], backgroundColor: '#059669', borderRadius: 4 }
-              ]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-              scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 11 } } } }
-            }
-          }));
-        }
-
-        var trendPeriods = state.periods.slice(-6);
-        var ctx3 = document.getElementById('chart-trend-line');
-        if (ctx3) {
-          dashboardCharts.push(new Chart(ctx3, {
-            type: 'line',
-            data: {
-              labels: trendPeriods.map(function (p) { return p.siklus + ' ' + p.bulan.slice(0, 3); }),
-              datasets: [{
-                label: 'Tagihan Netto',
-                data: trendPeriods.map(function (p) { return getBillingTotalsForPeriode(p.id).netto; }),
-                borderColor: '#0f172a',
-                backgroundColor: 'rgba(15, 23, 42, 0.1)',
-                tension: 0.25,
-                fill: true,
-                pointRadius: 3
-              }]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-              scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } }
-            }
-          }));
+          default: return renderBillingTab();
         }
       }
 
@@ -859,10 +619,7 @@
               '      </thead>' +
               '      <tbody class="divide-y divide-slate-100">' +
               state.employees.map(function (emp) {
-                var selKey = normalizeDateKey(state.selectedDate);
-                var rec = state.attendance.find(function (a) {
-                  return a.periodeId === state.activePeriodeId && normalizeDateKey(a.tanggal) === selKey && a.pegawaiId === emp.id;
-                }) || { status: '', lemburJam: 0, catatan: '' };
+                var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === emp.id; }) || { status: '', lemburJam: 0, catatan: '' };
                 var sum = getAttendanceSummary(emp.id);
                 return '' +
                   '<tr>' +
@@ -934,8 +691,7 @@
           '  </div>' +
 
           '  <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">' +
-          '    <h3 class="text-base font-bold">Input Gaji 2 Mingguan (Auto-Tarik Absensi & Potong Kasbon · 1x per Periode)</h3>' +
-          '    <div id="pay-already-banner" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium"></div>' +
+          '    <h3 class="text-base font-bold">Input Gaji 2 Mingguan (Auto-Tarik Absensi & Potong Kasbon)</h3>' +
           '    <form id="form-payroll" class="grid sm:grid-cols-5 gap-3 items-end">' +
           '      <div><label class="block text-xs text-slate-500 mb-1">Pegawai</label><select id="pay-emp" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" ' + (state.employees.length === 0 ? 'disabled' : '') + '>' +
           (state.employees.length === 0 ? '<option value="">-- Belum ada pegawai --</option>' : state.employees.map(function (e) { return '<option value="' + e.id + '">' + esc(e.nama) + ' (' + esc(e.skema) + ')</option>'; }).join('')) +
@@ -943,7 +699,7 @@
           '      <div><label class="block text-xs text-slate-500 mb-1">Gaji Kotor (Rp)</label><input id="pay-kotor" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" required ' + (state.employees.length === 0 ? 'disabled' : '') + ' /></div>' +
           '      <div><label class="block text-xs text-slate-500 mb-1">Potong Kasbon (Rp)</label><input id="pay-potong" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" value="0" ' + (state.employees.length === 0 ? 'disabled' : '') + ' /></div>' +
           '      <div><label class="block text-xs text-slate-500 mb-1">Info Absen & Sisa Kasbon</label><div id="pay-preview" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono">-</div></div>' +
-          '      <button id="btn-pay-submit" type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" ' + (state.employees.length === 0 ? 'disabled' : '') + '>Bayar & Potong</button>' +
+          '      <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg disabled:opacity-50" ' + (state.employees.length === 0 ? 'disabled' : '') + '>Bayar & Potong</button>' +
           '    </form>' +
           '    <div class="overflow-x-auto border-t border-slate-100 pt-3">' +
           '      <table class="w-full text-sm">' +
@@ -1124,7 +880,7 @@
           '  <div class="print-doc-invoice print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'invoice' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-4 mb-5 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-2xl font-bold tracking-tight">' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600 mt-1">' + esc(IDENTITAS.alamatVendor) + '</p><p class="text-xs text-slate-600">Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
-          '      <div class="text-right"><p class="text-xl font-bold tracking-wider">INVOICE</p><p class="text-xs text-slate-600 mt-1">Periode: ' + esc(activeP.label) + '</p><p class="text-xs font-mono">No: ' + esc(formatInvoiceCode(activeP.id, activeP)) + '</p></div>' +
+          '      <div class="text-right"><p class="text-xl font-bold tracking-wider">INVOICE</p><p class="text-xs text-slate-600 mt-1">Periode: ' + esc(activeP.label) + '</p><p class="text-xs font-mono">No: INV/' + esc(activeP.id) + '</p></div>' +
           '    </div>' +
           '    <div class="mb-5 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">' +
           '      <p class="text-slate-500">Kepada Yth:</p>' +
@@ -1189,10 +945,10 @@
           '    <table class="w-full text-xs border-collapse border border-slate-400">' +
           '      <thead class="bg-slate-900 text-white"><tr><th class="border border-slate-400 p-1.5">TANGGAL</th><th class="border border-slate-400 p-1.5 text-left">NAMA PEGAWAI</th><th class="border border-slate-400 p-1.5 text-center">STATUS</th><th class="border border-slate-400 p-1.5 text-right">LEMBUR (JAM)</th><th class="border border-slate-400 p-1.5 text-left">CATATAN</th></tr></thead>' +
           '      <tbody>' +
-          (dedupeAttendanceList(periodAbsensi).length === 0
+          (periodAbsensi.length === 0
             ? '<tr><td colspan="5" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada catatan absensi di periode ini.</td></tr>'
-            : dedupeAttendanceList(periodAbsensi).sort(function (a, b) { return normalizeDateKey(a.tanggal).localeCompare(normalizeDateKey(b.tanggal)); }).map(function (a) {
-                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(formatShortDateId(a.tanggal)) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(a.namaPegawai) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(a.status) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + num(a.lemburJam) + '</td><td class="border border-slate-300 p-1.5">' + esc(a.catatan) + '</td></tr>';
+            : periodAbsensi.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); }).map(function (a) {
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(a.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(a.namaPegawai) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(a.status) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + num(a.lemburJam) + '</td><td class="border border-slate-300 p-1.5">' + esc(a.catatan) + '</td></tr>';
               }).join('')) +
           '      </tbody>' +
           '    </table>' +
@@ -1398,8 +1154,8 @@
           [],
           ['TANGGAL', 'NAMA PEGAWAI', 'STATUS', 'LEMBUR (JAM)', 'CATATAN']
         ];
-        dedupeAttendanceList(state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; })).forEach(function (a) {
-          absData.push([formatShortDateId(a.tanggal), a.namaPegawai, a.status, num(a.lemburJam), a.catatan || '']);
+        state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }).forEach(function (a) {
+          absData.push([a.tanggal, a.namaPegawai, a.status, num(a.lemburJam), a.catatan || '']);
         });
         var wsAbs = XLSX.utils.aoa_to_sheet(absData);
         wsAbs['!cols'] = [{wch:14},{wch:22},{wch:14},{wch:14},{wch:28}];
@@ -1459,9 +1215,6 @@
       function bindWorkspace() {
         document.querySelectorAll('[data-tab]').forEach(function (btn) {
           btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-tab'); render(); });
-        });
-        document.querySelectorAll('[data-jump-tab]').forEach(function (btn) {
-          btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-jump-tab'); render(); });
         });
         var logoutBtn = document.getElementById('btn-logout');
         if (logoutBtn) logoutBtn.addEventListener('click', function () { state.loggedIn = false; render(); });
@@ -1599,23 +1352,15 @@
           btn.addEventListener('click', function () {
             var parts = btn.getAttribute('data-absen-st').split('|');
             var empId = parts[0]; var st = parts[1];
-            var tglKey = normalizeDateKey(state.selectedDate);
             var emp = state.employees.find(function (e) { return e.id === empId; });
-            var matching = state.attendance.filter(function (a) {
-              return a.periodeId === state.activePeriodeId && normalizeDateKey(a.tanggal) === tglKey && a.pegawaiId === empId;
-            });
-            var rec = matching[0];
+            var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === empId; });
             if (!rec) {
-              rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: tglKey, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: st, lemburJam: 0, catatan: '' };
+              rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: state.selectedDate, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: st, lemburJam: 0, catatan: '' };
               state.attendance.push(rec);
-            } else {
-              rec.tanggal = tglKey;
-              rec.status = st;
-            }
-            state.attendance = dedupeAttendanceList(state.attendance);
+            } else { rec.status = st; }
             state.saveStatus = 'Menyimpan absensi...';
             updateSaveStatusDOM();
-            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: dedupeAttendanceList(state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; })) }).then(function (r) {
+            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) }).then(function (r) {
               state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
               updateSaveStatusDOM();
             });
@@ -1627,23 +1372,16 @@
           inp.addEventListener('change', function () {
             var empId = inp.getAttribute('data-absen-lembur') || inp.getAttribute('data-absen-note');
             var isLembur = inp.hasAttribute('data-absen-lembur');
-            var tglKey = normalizeDateKey(state.selectedDate);
             var emp = state.employees.find(function (e) { return e.id === empId; });
-            var matching = state.attendance.filter(function (a) {
-              return a.periodeId === state.activePeriodeId && normalizeDateKey(a.tanggal) === tglKey && a.pegawaiId === empId;
-            });
-            var rec = matching[0];
+            var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === empId; });
             if (!rec) {
-              rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: tglKey, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: 'Hadir', lemburJam: 0, catatan: '' };
+              rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: state.selectedDate, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: 'Hadir', lemburJam: 0, catatan: '' };
               state.attendance.push(rec);
-            } else {
-              rec.tanggal = tglKey;
             }
             if (isLembur) rec.lemburJam = num(inp.value); else rec.catatan = inp.value;
-            state.attendance = dedupeAttendanceList(state.attendance);
             state.saveStatus = 'Menyimpan absensi...';
             updateSaveStatusDOM();
-            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: dedupeAttendanceList(state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; })) }).then(function (r) {
+            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) }).then(function (r) {
               state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
               updateSaveStatusDOM();
             });
@@ -1700,59 +1438,21 @@
         });
 
         var payEmp = document.getElementById('pay-emp');
-        function hasPaidInActivePeriod(empId) {
-          return state.payrolls.some(function (p) {
-            return p.periodeId === state.activePeriodeId && String(p.pegawaiId) === String(empId);
-          });
-        }
         function refreshPayPreview() {
           if (!payEmp || !payEmp.value) return;
           var empId = payEmp.value;
           var emp = state.employees.find(function (x) { return x.id === empId; });
           var sum = getAttendanceSummary(empId);
           var sisaKb = getActiveKasbonByEmployee(empId);
-          var alreadyPaid = hasPaidInActivePeriod(empId);
           var prev = document.getElementById('pay-preview');
-          var banner = document.getElementById('pay-already-banner');
-          var submitBtn = document.getElementById('btn-pay-submit');
-          var kotorInp = document.getElementById('pay-kotor');
-          var potInp = document.getElementById('pay-potong');
-
           if (prev) prev.textContent = sum.hadir + ' hr, ' + sum.lembur + ' jm | Kasbon: ' + rp(sisaKb);
-
-          if (alreadyPaid) {
-            if (banner) {
-              banner.textContent = 'Pegawai "' + (emp ? emp.nama : empId) + '" sudah dibayarkan pada ' + getActivePeriod().label + '. Pembayaran ganda diblokir agar gaji tidak double.';
-              banner.classList.remove('hidden');
-            }
-            if (submitBtn) {
-              submitBtn.disabled = true;
-              submitBtn.textContent = 'Sudah Dibayar Periode Ini';
-            }
-            if (kotorInp) { kotorInp.value = 0; kotorInp.disabled = true; }
-            if (potInp) { potInp.value = 0; potInp.disabled = true; }
-            return;
+          var kotorInp = document.getElementById('pay-kotor');
+          if (kotorInp && emp && !kotorInp.value) {
+            var autoKotor = emp.skema === 'Bulanan' ? Math.round(emp.upahPokok / 2) + (sum.lembur * emp.tarifLembur) : (sum.hadir * emp.upahPokok) + (sum.lembur * emp.tarifLembur);
+            kotorInp.value = roundMoney(autoKotor);
           }
-
-          if (banner) {
-            banner.textContent = '';
-            banner.classList.add('hidden');
-          }
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Bayar & Potong';
-          }
-          if (kotorInp) {
-            kotorInp.disabled = false;
-            if (emp && !kotorInp.value) {
-              var autoKotor = emp.skema === 'Bulanan' ? Math.round(emp.upahPokok / 2) + (sum.lembur * emp.tarifLembur) : (sum.hadir * emp.upahPokok) + (sum.lembur * emp.tarifLembur);
-              kotorInp.value = roundMoney(autoKotor);
-            }
-          }
-          if (potInp) {
-            potInp.disabled = false;
-            if (sisaKb > 0 && num(potInp.value) === 0) potInp.value = sisaKb;
-          }
+          var potInp = document.getElementById('pay-potong');
+          if (potInp && sisaKb > 0 && num(potInp.value) === 0) potInp.value = sisaKb;
         }
         if (payEmp && payEmp.value) {
           refreshPayPreview();
@@ -1768,10 +1468,6 @@
           e.preventDefault();
           var empId = document.getElementById('pay-emp').value;
           if (!empId) return;
-          if (hasPaidInActivePeriod(empId)) {
-            refreshPayPreview();
-            return;
-          }
           var emp = state.employees.find(function (x) { return x.id === empId; });
           var sum = getAttendanceSummary(empId);
           var kotor = roundMoney(document.getElementById('pay-kotor').value);
