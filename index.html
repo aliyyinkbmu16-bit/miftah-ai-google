@@ -184,6 +184,50 @@
       }
       function todayStr() { return new Date().toISOString().slice(0, 10); }
 
+      function normalizeDateKey(val) {
+        if (val === null || val === undefined || val === '') return '';
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          var y = val.getFullYear();
+          var m = ('0' + (val.getMonth() + 1)).slice(-2);
+          var d = ('0' + val.getDate()).slice(-2);
+          return y + '-' + m + '-' + d;
+        }
+        var s = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        var dmy = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+        if (dmy) {
+          return dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2);
+        }
+        var parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          var py = parsed.getFullYear();
+          var pm = ('0' + (parsed.getMonth() + 1)).slice(-2);
+          var pd = ('0' + parsed.getDate()).slice(-2);
+          return py + '-' + pm + '-' + pd;
+        }
+        return s;
+      }
+
+      function formatDateShort(val) {
+        var key = normalizeDateKey(val);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+          var parts = key.split('-');
+          return parts[2] + '/' + parts[1] + '/' + parts[0];
+        }
+        return String(val || '');
+      }
+
+      function formatInvoiceNo(periodeId) {
+        var key = normalizeDateKey(periodeId) || String(periodeId || '');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+          var parts = key.split('-');
+          var siklus = parts[2] === '15' ? 'P2' : 'P1';
+          return 'INV/CINDA/' + parts[0] + parts[1] + '/' + siklus;
+        }
+        return 'INV/CINDA/' + key;
+      }
+
+
       function defaultState() {
         var now = new Date();
         var bulan = BULAN_LIST[now.getMonth()];
@@ -199,6 +243,7 @@
           saveStatus: 'Siap sinkron ke Google Sheets',
           selectedDate: todayStr(),
           printMode: 'rincian',
+          searchQuery: '',
           settings: { tarifStandar: 155000, pphPersen: 0.02, bagiHasilPersen: 0.10 },
           periods: [
             { id: p1, bulan: bulan, tahun: tahun, siklus: 'Tgl 1', label: 'Periode Tanggal 1 - ' + bulan + ' ' + tahun },
@@ -283,7 +328,13 @@
               state.employees = res.employees.filter(function (e) { return e.aktif !== false; });
             }
             if (Array.isArray(res.attendance)) {
-              state.attendance = state.attendance.filter(function (a) { return a.periodeId !== pid; }).concat(res.attendance);
+              var normAtt = res.attendance.map(function (a) {
+                return Object.assign({}, a, {
+                  periodeId: normalizeDateKey(a.periodeId) || pid,
+                  tanggal: normalizeDateKey(a.tanggal) || a.tanggal
+                });
+              });
+              state.attendance = state.attendance.filter(function (a) { return normalizeDateKey(a.periodeId) !== pid; }).concat(normAtt);
             }
             if (Array.isArray(res.payrolls)) {
               var normPay = res.payrolls.map(function (p) {
@@ -387,7 +438,7 @@
         var hadir = 0;
         var lembur = 0;
         state.attendance.forEach(function (a) {
-          if (a.periodeId === state.activePeriodeId && a.pegawaiId === empId) {
+          if ((normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId) && a.pegawaiId === empId) {
             hadir += a.status === 'Hadir' ? 1 : (a.status === '1/2 Hari' ? 0.5 : 0);
             lembur += num(a.lemburJam);
           }
@@ -548,9 +599,14 @@
           '  </div>' +
           '  <div class="flex flex-wrap items-center justify-between gap-3">' +
           '    <div><h2 class="text-lg font-bold text-slate-900">Tagihan Kartu per Mobil</h2><p class="text-sm text-slate-500">Ketik huruf awal mobil (misal "A" atau "T") untuk saran otomatis, atau ketik manual nama mobil apa saja. Tersimpan langsung ke Google Sheets untuk ' + esc(getActivePeriod().label) + '.</p></div>' +
-          '    <button id="btn-add-vehicle" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 whitespace-nowrap">+ Tambah Mobil Baru</button>' +
+          '    <div class="flex flex-wrap items-center gap-2">' +
+          '      <input id="veh-search" type="text" value="' + esc(state.searchQuery) + '" placeholder="Cari unit / nopol / order..." class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />' +
+          '      <button id="btn-renumber-veh" class="px-3 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100 whitespace-nowrap">Rapikan No. Unit</button>' +
+          '      <button id="btn-save-now" class="px-3 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-800 whitespace-nowrap">Simpan Sekarang</button>' +
+          '      <button id="btn-add-vehicle" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 whitespace-nowrap">+ Tambah Mobil Baru</button>' +
+          '    </div>' +
           '  </div>' +
-          (vehs.length === 0 ? '<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Belum ada kendaraan di periode ini. Klik "+ Tambah Mobil Baru" untuk memulai.</div>' : vehs.map(renderVehicleCard).join('')) +
+          (function(){ var q = (state.searchQuery || '').toLowerCase().trim(); var filtered = q ? vehs.filter(function(v){ return (v.unit||'').toLowerCase().indexOf(q)>-1 || (v.noPolisi||'').toLowerCase().indexOf(q)>-1 || (v.order||'').toLowerCase().indexOf(q)>-1; }) : vehs; return filtered.length === 0 ? '<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Belum ada kendaraan yang cocok di periode ini.</div>' : filtered.map(renderVehicleCard).join(''); })() +
           '</div>';
       }
 
@@ -607,7 +663,7 @@
           '<div class="space-y-6">' +
           '  <div class="flex flex-wrap items-center justify-between gap-3">' +
           '    <div><h2 class="text-lg font-bold">Absensi Harian Karyawan</h2><p class="text-sm text-slate-500">Checklist cepat per tanggal untuk ' + esc(getActivePeriod().label) + '. Otomatis ditarik ke Gaji 2 Mingguan.</p></div>' +
-          '    <div class="flex items-center gap-2"><label class="text-xs font-medium text-slate-600">Tanggal:</label><input id="absen-date" type="date" value="' + esc(state.selectedDate) + '" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" /></div>' +
+          '    <div class="flex flex-wrap items-center gap-2"><button id="btn-hadir-semua" class="px-3 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">Hadir Semua</button><label class="text-xs font-medium text-slate-600">Tanggal:</label><input id="absen-date" type="date" value="' + esc(state.selectedDate) + '" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" /></div>' +
           '  </div>' +
           (state.employees.length === 0
             ? '<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Belum ada data pegawai. Tambahkan nama pegawai terlebih dahulu di tab <strong>Pegawai & Gaji</strong>.</div>'
@@ -619,7 +675,7 @@
               '      </thead>' +
               '      <tbody class="divide-y divide-slate-100">' +
               state.employees.map(function (emp) {
-                var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === emp.id; }) || { status: '', lemburJam: 0, catatan: '' };
+                var rec = state.attendance.find(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId) && (normalizeDateKey(a.tanggal) || a.tanggal) === state.selectedDate && a.pegawaiId === emp.id; }) || { status: '', lemburJam: 0, catatan: '' };
                 var sum = getAttendanceSummary(emp.id);
                 return '' +
                   '<tr>' +
@@ -643,7 +699,7 @@
       }
 
       function renderPayrollTab() {
-        var periodPayrolls = state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; });
+        var periodPayrolls = state.payrolls.filter(function (p) { return (normalizeDateKey(p.periodeId) || p.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); });
         return '' +
           '<div class="space-y-8">' +
           '  <div class="grid lg:grid-cols-2 gap-6">' +
@@ -684,7 +740,7 @@
             ? '<p class="py-4 text-xs text-slate-400 text-center">Belum ada catatan kasbon.</p>'
             : state.kasbons.map(function (k) {
                 var sisa = Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
-                return '<div class="py-2 flex items-center justify-between text-xs"><div><span class="font-semibold text-slate-900">' + esc(k.namaPegawai) + '</span> · ' + esc(k.tanggal) + '<div class="text-slate-500">' + esc(k.keterangan) + '</div></div><div class="text-right font-mono"><div>Sisa: ' + rp(sisa) + '</div><div class="' + (sisa <= 0 ? 'text-emerald-700' : 'text-amber-700') + '">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</div></div></div>';
+                return '<div class="py-2 flex items-center justify-between text-xs"><div><span class="font-semibold text-slate-900">' + esc(k.namaPegawai) + '</span> · ' + esc(formatDateShort(k.tanggal)) + '<div class="text-slate-500">' + esc(k.keterangan) + '</div></div><div class="text-right font-mono"><div>Sisa: ' + rp(sisa) + '</div><div class="' + (sisa <= 0 ? 'text-emerald-700' : 'text-amber-700') + '">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</div></div></div>';
               }).join('')) +
           '      </div>' +
           '    </div>' +
@@ -718,8 +774,8 @@
       function renderFundsTab() {
         var bal = getFundBalances();
         var totals = getBillingTotals();
-        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
-        var periodPay = state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; });
+        var periodExp = state.expenses.filter(function (e) { return (normalizeDateKey(e.periodeId) || e.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); });
+        var periodPay = state.payrolls.filter(function (p) { return (normalizeDateKey(p.periodeId) || p.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); });
         var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
         var totalGaji = periodPay.reduce(function (s, x) { return s + roundMoney(x.gajiBersih); }, 0);
         var labaBersih = totals.netto - totalBeban - totalGaji;
@@ -760,7 +816,7 @@
             ? '<p class="py-4 text-xs text-slate-400 text-center">Belum ada mutasi 3 pos dana.</p>'
             : state.fundTransactions.slice().reverse().map(function (tx) {
                 var plus = tx.jenisMutasi === 'Masuk' || tx.jenisMutasi === 'Pengembalian';
-                return '<div class="py-2 flex justify-between text-xs"><div><span class="font-semibold">' + esc(tx.posDana) + '</span> · ' + esc(tx.jenisMutasi) + ' (' + esc(tx.tanggal) + ')<div class="text-slate-500">' + esc(tx.keterangan) + '</div></div><div class="font-mono font-semibold ' + (plus ? 'text-emerald-700' : 'text-red-600') + '">' + (plus ? '+' : '-') + rp(tx.nominal) + '</div></div>';
+                return '<div class="py-2 flex justify-between text-xs"><div><span class="font-semibold">' + esc(tx.posDana) + '</span> · ' + esc(tx.jenisMutasi) + ' (' + esc(formatDateShort(tx.tanggal)) + ')<div class="text-slate-500">' + esc(tx.keterangan) + '</div></div><div class="font-mono font-semibold ' + (plus ? 'text-emerald-700' : 'text-red-600') + '">' + (plus ? '+' : '-') + rp(tx.nominal) + '</div></div>';
               }).join('')) +
           '      </div>' +
           '    </div>' +
@@ -791,9 +847,9 @@
         var activeP = getActivePeriod();
         var pphPct = (num(state.settings.pphPersen) * 100).toFixed(0);
 
-        var periodAbsensi = state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; });
-        var periodPayrolls = state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; });
-        var periodExp = state.expenses.filter(function (e) { return e.periodeId === state.activePeriodeId; });
+        var periodAbsensi = state.attendance.filter(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); });
+        var periodPayrolls = state.payrolls.filter(function (p) { return (normalizeDateKey(p.periodeId) || p.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); });
+        var periodExp = state.expenses.filter(function (e) { return (normalizeDateKey(e.periodeId) || e.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); });
         var bal = getFundBalances();
         var totalBeban = periodExp.reduce(function (s, x) { return s + roundMoney(x.nominal); }, 0);
         var totalGaji = periodPayrolls.reduce(function (s, x) { return s + roundMoney(x.gajiBersih); }, 0);
@@ -948,7 +1004,7 @@
           (periodAbsensi.length === 0
             ? '<tr><td colspan="5" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada catatan absensi di periode ini.</td></tr>'
             : periodAbsensi.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); }).map(function (a) {
-                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(a.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(a.namaPegawai) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(a.status) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + num(a.lemburJam) + '</td><td class="border border-slate-300 p-1.5">' + esc(a.catatan) + '</td></tr>';
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(formatDateShort(a.tanggal)) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(a.namaPegawai) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(a.status) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + num(a.lemburJam) + '</td><td class="border border-slate-300 p-1.5">' + esc(a.catatan) + '</td></tr>';
               }).join('')) +
           '      </tbody>' +
           '    </table>' +
@@ -986,7 +1042,7 @@
             ? '<tr><td colspan="7" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada data kasbon.</td></tr>'
             : state.kasbons.map(function (k) {
                 var sisa = Math.max(0, roundMoney(k.nominalAwal) - roundMoney(k.terbayar));
-                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(k.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(k.namaPegawai) + '</td><td class="border border-slate-300 p-1.5">' + esc(k.keterangan) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(k.nominalAwal) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(k.terbayar) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono font-bold">' + rp(sisa) + '</td><td class="border border-slate-300 p-1.5 text-center">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</td></tr>';
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(formatDateShort(k.tanggal)) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(k.namaPegawai) + '</td><td class="border border-slate-300 p-1.5">' + esc(k.keterangan) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(k.nominalAwal) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(k.terbayar) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono font-bold">' + rp(sisa) + '</td><td class="border border-slate-300 p-1.5 text-center">' + (sisa <= 0 ? 'Lunas' : 'Aktif') + '</td></tr>';
               }).join('')) +
           '      </tbody>' +
           '    </table>' +
@@ -1024,7 +1080,7 @@
           (periodExp.length === 0
             ? '<tr><td colspan="4" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada beban bulanan di periode ini.</td></tr>'
             : periodExp.map(function (b) {
-                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(b.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(b.kategori) + '</td><td class="border border-slate-300 p-1.5">' + esc(b.deskripsi) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(b.nominal) + '</td></tr>';
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(formatDateShort(b.tanggal)) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(b.kategori) + '</td><td class="border border-slate-300 p-1.5">' + esc(b.deskripsi) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + rp(b.nominal) + '</td></tr>';
               }).join('')) +
           '      </tbody>' +
           '    </table>' +
@@ -1036,7 +1092,7 @@
             ? '<tr><td colspan="5" class="border border-slate-300 p-3 text-center text-slate-500">Belum ada mutasi 3 pos dana.</td></tr>'
             : state.fundTransactions.map(function (tx) {
                 var plus = tx.jenisMutasi === 'Masuk' || tx.jenisMutasi === 'Pengembalian';
-                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(tx.tanggal) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(tx.posDana) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(tx.jenisMutasi) + '</td><td class="border border-slate-300 p-1.5">' + esc(tx.keterangan) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + (plus ? '+' : '-') + rp(tx.nominal) + '</td></tr>';
+                return '<tr><td class="border border-slate-300 p-1.5 text-center font-mono">' + esc(formatDateShort(tx.tanggal)) + '</td><td class="border border-slate-300 p-1.5 font-medium">' + esc(tx.posDana) + '</td><td class="border border-slate-300 p-1.5 text-center">' + esc(tx.jenisMutasi) + '</td><td class="border border-slate-300 p-1.5">' + esc(tx.keterangan) + '</td><td class="border border-slate-300 p-1.5 text-right font-mono">' + (plus ? '+' : '-') + rp(tx.nominal) + '</td></tr>';
               }).join('')) +
           '      </tbody>' +
           '    </table>' +
@@ -1154,7 +1210,7 @@
           [],
           ['TANGGAL', 'NAMA PEGAWAI', 'STATUS', 'LEMBUR (JAM)', 'CATATAN']
         ];
-        state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }).forEach(function (a) {
+        state.attendance.filter(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); }).forEach(function (a) {
           absData.push([a.tanggal, a.namaPegawai, a.status, num(a.lemburJam), a.catatan || '']);
         });
         var wsAbs = XLSX.utils.aoa_to_sheet(absData);
@@ -1168,7 +1224,7 @@
           [],
           ['NAMA PEGAWAI', 'SKEMA', 'HADIR', 'LEMBUR (JAM)', 'GAJI KOTOR', 'POTONG KASBON', 'GAJI BERSIH']
         ];
-        state.payrolls.filter(function (p) { return p.periodeId === state.activePeriodeId; }).forEach(function (g) {
+        state.payrolls.filter(function (p) { return (normalizeDateKey(p.periodeId) || p.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); }).forEach(function (g) {
           gajiData.push([g.namaPegawai, g.skema, g.totalHadir, g.totalLembur, g.gajiKotor, g.potongKasbon, g.gajiBersih]);
         });
         gajiData.push([]);
@@ -1263,6 +1319,34 @@
         });
 
         // Tagihan handlers
+        var vehSearch = document.getElementById('veh-search');
+        if (vehSearch) vehSearch.addEventListener('input', function () {
+          var pos = vehSearch.selectionStart;
+          state.searchQuery = vehSearch.value;
+          render();
+          var el = document.getElementById('veh-search');
+          if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+        });
+        var btnRenumber = document.getElementById('btn-renumber-veh');
+        if (btnRenumber) btnRenumber.addEventListener('click', function () {
+          var list = getActiveVehicles();
+          list.forEach(function (v, idx) { v.noUnit = idx + 1; });
+          scheduleAutoSave();
+          render();
+        });
+        var btnSaveNow = document.getElementById('btn-save-now');
+        if (btnSaveNow) btnSaveNow.addEventListener('click', function () {
+          if (autoSaveTimer) clearTimeout(autoSaveTimer);
+          state.saveStatus = 'Menyimpan ke Sheets...';
+          updateSaveStatusDOM();
+          callGas('saveBilling', { periodeId: state.activePeriodeId, vehicles: getActiveVehicles() }).then(function (res) {
+            state.saveStatus = (res && res.ok) ? 'Tersimpan di Google Sheets' : ('Gagal simpan: ' + ((res && res.error) || 'Cek koneksi'));
+            updateSaveStatusDOM();
+          }).catch(function () {
+            state.saveStatus = 'Gagal terhubung ke Google Sheets';
+            updateSaveStatusDOM();
+          });
+        });
         var btnAddVeh = document.getElementById('btn-add-vehicle');
         if (btnAddVeh) btnAddVeh.addEventListener('click', function () {
           var vehs = getActiveVehicles();
@@ -1345,6 +1429,27 @@
         });
 
         // Absensi handlers
+        var btnHadirSemua = document.getElementById('btn-hadir-semua');
+        if (btnHadirSemua) btnHadirSemua.addEventListener('click', function () {
+          var activeKey = normalizeDateKey(state.activePeriodeId) || state.activePeriodeId;
+          state.employees.forEach(function (emp) {
+            var rec = state.attendance.find(function (a) {
+              return (normalizeDateKey(a.periodeId) || a.periodeId) === activeKey && normalizeDateKey(a.tanggal) === state.selectedDate && a.pegawaiId === emp.id;
+            });
+            if (!rec) {
+              state.attendance.push({ id: uid('abs'), periodeId: activeKey, tanggal: state.selectedDate, pegawaiId: emp.id, namaPegawai: emp.nama, status: 'Hadir', lemburJam: 0, catatan: '' });
+            } else {
+              rec.status = 'Hadir';
+            }
+          });
+          state.saveStatus = 'Menyimpan absensi...';
+          updateSaveStatusDOM();
+          callGas('saveAttendance', { periodeId: activeKey, records: state.attendance.filter(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === activeKey; }) }).then(function (r) {
+            state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
+            updateSaveStatusDOM();
+          });
+          render();
+        });
         var absDate = document.getElementById('absen-date');
         if (absDate) absDate.addEventListener('change', function () { state.selectedDate = absDate.value; render(); });
 
@@ -1353,14 +1458,14 @@
             var parts = btn.getAttribute('data-absen-st').split('|');
             var empId = parts[0]; var st = parts[1];
             var emp = state.employees.find(function (e) { return e.id === empId; });
-            var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === empId; });
+            var rec = state.attendance.find(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId) && (normalizeDateKey(a.tanggal) || a.tanggal) === state.selectedDate && a.pegawaiId === empId; });
             if (!rec) {
               rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: state.selectedDate, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: st, lemburJam: 0, catatan: '' };
               state.attendance.push(rec);
             } else { rec.status = st; }
             state.saveStatus = 'Menyimpan absensi...';
             updateSaveStatusDOM();
-            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) }).then(function (r) {
+            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); }) }).then(function (r) {
               state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
               updateSaveStatusDOM();
             });
@@ -1373,7 +1478,7 @@
             var empId = inp.getAttribute('data-absen-lembur') || inp.getAttribute('data-absen-note');
             var isLembur = inp.hasAttribute('data-absen-lembur');
             var emp = state.employees.find(function (e) { return e.id === empId; });
-            var rec = state.attendance.find(function (a) { return a.periodeId === state.activePeriodeId && a.tanggal === state.selectedDate && a.pegawaiId === empId; });
+            var rec = state.attendance.find(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId) && (normalizeDateKey(a.tanggal) || a.tanggal) === state.selectedDate && a.pegawaiId === empId; });
             if (!rec) {
               rec = { id: uid('abs'), periodeId: state.activePeriodeId, tanggal: state.selectedDate, pegawaiId: empId, namaPegawai: emp ? emp.nama : '', status: 'Hadir', lemburJam: 0, catatan: '' };
               state.attendance.push(rec);
@@ -1381,7 +1486,7 @@
             if (isLembur) rec.lemburJam = num(inp.value); else rec.catatan = inp.value;
             state.saveStatus = 'Menyimpan absensi...';
             updateSaveStatusDOM();
-            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return a.periodeId === state.activePeriodeId; }) }).then(function (r) {
+            callGas('saveAttendance', { periodeId: state.activePeriodeId, records: state.attendance.filter(function (a) { return (normalizeDateKey(a.periodeId) || a.periodeId) === (normalizeDateKey(state.activePeriodeId) || state.activePeriodeId); }) }).then(function (r) {
               state.saveStatus = (r && r.ok) ? 'Tersimpan di Google Sheets' : 'Gagal simpan absensi';
               updateSaveStatusDOM();
             });
@@ -1468,6 +1573,14 @@
           e.preventDefault();
           var empId = document.getElementById('pay-emp').value;
           if (!empId) return;
+          var activeKey = normalizeDateKey(state.activePeriodeId) || state.activePeriodeId;
+          var alreadyPaid = state.payrolls.some(function (p) {
+            return (normalizeDateKey(p.periodeId) || p.periodeId) === activeKey && p.pegawaiId === empId;
+          });
+          if (alreadyPaid) {
+            alert('Pegawai ini sudah dibayar pada periode aktif. Hapus riwayat pembayaran sebelumnya jika ingin menginput ulang.');
+            return;
+          }
           var emp = state.employees.find(function (x) { return x.id === empId; });
           var sum = getAttendanceSummary(empId);
           var kotor = roundMoney(document.getElementById('pay-kotor').value);
