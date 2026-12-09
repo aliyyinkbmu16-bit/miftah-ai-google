@@ -183,6 +183,10 @@
         return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       }
       function todayStr() { return new Date().toISOString().slice(0, 10); }
+      function nowClockStr() {
+        var d = new Date();
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' WIB';
+      }
 
       function normalizeDateKey(val) {
         if (val === null || val === undefined || val === '') return '';
@@ -227,7 +231,6 @@
         return 'INV/CINDA/' + key;
       }
 
-
       function defaultState() {
         var now = new Date();
         var bulan = BULAN_LIST[now.getMonth()];
@@ -241,6 +244,12 @@
           activeTab: 'tagihan',
           activePeriodeId: p1,
           saveStatus: 'Siap sinkron ke Google Sheets',
+          isLoading: false,
+          loadingMessage: 'Menghubungkan ke Google Sheets...',
+          entryGatePending: false,
+          entryGateConfirmedRefresh: false,
+          lastSyncAt: null,
+          lastSyncLabel: 'Belum sinkron',
           selectedDate: todayStr(),
           printMode: 'rincian',
           searchQuery: '',
@@ -262,6 +271,11 @@
       // Tanpa localStorage: seluruh data tersimpan murni di memori sesi & langsung disinkronkan ke Google Sheets
       var state = defaultState();
       var autoSaveTimer = null;
+
+      function isSyncStale() {
+        if (!state.lastSyncAt) return true;
+        return (Date.now() - state.lastSyncAt) > (15 * 60 * 1000);
+      }
 
       function scheduleAutoSave() {
         state.saveStatus = 'Menyimpan ke Sheets...';
@@ -296,11 +310,16 @@
         }).then(function (r) { return r.json(); });
       }
 
-      function syncFromSheets(periodeIdToLoad, onComplete) {
+      function syncFromSheets(periodeIdToLoad, onComplete, opts) {
+        opts = opts || {};
         var targetPeriode = periodeIdToLoad || state.activePeriodeId;
+        state.isLoading = true;
+        state.loadingMessage = opts.message || 'Menarik data terbaru dari Google Sheets...';
         state.saveStatus = 'Menarik data dari Sheets...';
-        updateSaveStatusDOM();
+        render();
+
         return callGas('getState', { periodeId: targetPeriode }).then(function (res) {
+          state.isLoading = false;
           if (res && res.ok) {
             if (res.periods && res.periods.length) {
               state.periods = res.periods.map(function (p) {
@@ -373,13 +392,19 @@
             if (res.settings) {
               state.settings = Object.assign({}, state.settings, res.settings);
             }
-            state.saveStatus = 'Tersinkron dengan Google Sheets';
+            state.lastSyncAt = Date.now();
+            state.lastSyncLabel = nowClockStr();
+            state.saveStatus = 'Tersinkron (' + state.lastSyncLabel + ')';
+            if (opts.fromGateRefresh) {
+              state.entryGateConfirmedRefresh = true;
+            }
           } else {
             state.saveStatus = (res && res.error) ? res.error : 'Gagal memuat data Sheets';
           }
           if (typeof onComplete === 'function') onComplete(res);
           render();
         }).catch(function (err) {
+          state.isLoading = false;
           state.saveStatus = 'Offline / Gagal akses Sheets';
           if (typeof onComplete === 'function') onComplete({ ok: false, error: err.message });
           render();
@@ -453,7 +478,7 @@
           bindLogin();
           return;
         }
-        root.innerHTML = renderWorkspace();
+        root.innerHTML = renderWorkspace() + renderSyncOverlays();
         bindWorkspace();
       }
 
@@ -495,9 +520,73 @@
             return;
           }
           state.loggedIn = true;
-          render();
-          syncFromSheets(state.activePeriodeId);
+          state.entryGatePending = true;
+          state.entryGateConfirmedRefresh = false;
+          syncFromSheets(state.activePeriodeId, null, { message: 'Memuat data awal dari Google Sheets...' });
         });
+      }
+
+      function renderSyncOverlays() {
+        var activeP = getActivePeriod();
+        var vehs = getActiveVehicles();
+
+        // 1. Layar Loading Penuh saat proses tarik data dari Google Sheets berjalan
+        if (state.isLoading) {
+          return '' +
+            '<div class="no-print fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">' +
+            '  <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-7 shadow-2xl text-center space-y-4">' +
+            '    <div class="mx-auto w-12 h-12 rounded-full border-4 border-slate-200 border-t-blue-600 animate-spin"></div>' +
+            '    <div>' +
+            '      <p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Sinkronisasi Google Sheets</p>' +
+            '      <h2 class="text-lg font-bold text-slate-900 mt-1">' + esc(state.loadingMessage || 'Memuat data...') + '</h2>' +
+            '      <p class="text-xs text-slate-500 mt-1.5">Mohon tunggu sebentar, sedang mengambil data terbaru ' + esc(IDENTITAS.klien) + '.</p>' +
+            '    </div>' +
+            '  </div>' +
+            '</div>';
+        }
+
+        // 2. Gerbang Wajib Klik Refresh Saat Baru Masuk (Anti-Lupa)
+        if (state.entryGatePending) {
+          var confirmed = state.entryGateConfirmedRefresh;
+          return '' +
+            '<div class="no-print fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">' +
+            '  <div class="w-full max-w-lg bg-white border border-slate-200 rounded-2xl p-7 shadow-2xl space-y-5">' +
+            '    <div class="flex items-start gap-3.5">' +
+            '      <div class="w-11 h-11 rounded-xl ' + (confirmed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') + ' flex items-center justify-center shrink-0 font-bold text-lg">' +
+            (confirmed ? '✓' : '↻') +
+            '      </div>' +
+            '      <div>' +
+            '        <span class="inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full ' + (confirmed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') + '">' +
+            (confirmed ? 'Data Terverifikasi Segar' : 'Langkah Wajib Sebelum Input Data') +
+            '        </span>' +
+            '        <h2 class="text-lg font-bold text-slate-900 mt-1">' +
+            (confirmed ? 'Siap Bekerja di Workspace CINDA' : 'Klik Refresh Sheets Terlebih Dahulu') +
+            '        </h2>' +
+            '        <p class="text-xs text-slate-600 mt-1 leading-relaxed">' +
+            (confirmed
+              ? 'Data Google Sheets telah diperbarui dan siap digunakan untuk input tagihan, absensi, gaji, maupun pos dana.'
+              : 'Untuk memastikan tidak ada data lama yang tertinggal sebelum input tagihan Buana Auto Body, silakan klik tombol <strong>Refresh Data Sheets</strong> di bawah ini.') +
+            '        </p>' +
+            '      </div>' +
+            '    </div>' +
+            '    <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5">' +
+            '      <div class="flex justify-between"><span class="text-slate-500">Periode Aktif:</span><span class="font-semibold text-slate-900">' + esc(activeP.label) + '</span></div>' +
+            '      <div class="flex justify-between"><span class="text-slate-500">Data Terbaca:</span><span class="font-mono font-semibold text-slate-900">' + vehs.length + ' Unit Mobil · ' + state.employees.length + ' Pegawai</span></div>' +
+            '      <div class="flex justify-between"><span class="text-slate-500">Sinkron Terakhir:</span><span class="font-mono font-semibold text-emerald-700">' + esc(state.lastSyncLabel) + '</span></div>' +
+            '    </div>' +
+            '    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">' +
+            '      <button id="btn-gate-refresh" type="button" class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">' +
+            '        <span>↻</span><span>' + (confirmed ? 'Refresh Ulang Data Sheets' : 'Refresh Data Sheets Sekarang') + '</span>' +
+            '      </button>' +
+            (confirmed
+              ? '<button id="btn-gate-enter" type="button" class="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">Masuk & Mulai Input →</button>'
+              : '') +
+            '    </div>' +
+            '  </div>' +
+            '</div>';
+        }
+
+        return '';
       }
 
       function renderWorkspace() {
@@ -505,6 +594,7 @@
         var monthPeriods = state.periods.filter(function (p) { return p.bulan === activeP.bulan && p.tahun === activeP.tahun; });
         var pTgl1 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 1'; });
         var pTgl15 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 15'; });
+        var stale = isSyncStale();
 
         var tabs = [
           { id: 'tagihan', label: 'Tagihan Mobil' },
@@ -523,8 +613,8 @@
         });
 
         return '' +
-          '<header class="no-print bg-white border-b border-slate-200">' +
-          '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">' +
+          '<header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">' +
+          '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">' +
           '    <div class="flex items-center gap-6 min-w-0">' +
           '      <span class="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">CINDA Admin</span>' +
           '      <nav class="hidden lg:flex items-center gap-5">' +
@@ -534,17 +624,23 @@
           }).join('') +
           '      </nav>' +
           '    </div>' +
-          '    <div class="flex items-center gap-3 shrink-0">' +
-          '      <span id="autosave-indicator" class="text-xs font-medium text-slate-500 whitespace-nowrap">' + esc(state.saveStatus) + '</span>' +
-          '      <button id="btn-sync-now" class="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 whitespace-nowrap">Refresh Sheets</button>' +
-          '      <button id="btn-logout" class="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 whitespace-nowrap">Keluar</button>' +
+          '    <div class="flex items-center gap-2.5 shrink-0">' +
+          '      <div class="hidden sm:flex flex-col items-end leading-tight">' +
+          '        <span id="autosave-indicator" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">' + esc(state.saveStatus) + '</span>' +
+          '        <span class="text-[10px] font-mono ' + (stale ? 'text-amber-600 font-semibold' : 'text-emerald-700') + '">Update: ' + esc(state.lastSyncLabel) + '</span>' +
+          '      </div>' +
+          '      <button id="btn-sync-now" class="px-3.5 py-2 text-xs font-bold text-white ' + (stale ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700') + ' rounded-lg shadow-sm whitespace-nowrap flex items-center gap-1.5 transition-colors"><span>↻</span><span>Refresh Sheets</span></button>' +
+          '      <button id="btn-logout" class="px-3 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 whitespace-nowrap">Keluar</button>' +
           '    </div>' +
           '  </div>' +
-          '  <div class="lg:hidden border-t border-slate-100 px-3 py-2 flex gap-2 overflow-x-auto">' +
+          '  <div class="lg:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">' +
+          '    <div class="flex gap-1.5">' +
           tabs.map(function (t) {
             var active = state.activeTab === t.id;
             return '<button data-tab="' + t.id + '" class="px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 ' + (active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700') + '">' + t.label + '</button>';
           }).join('') +
+          '    </div>' +
+          '    <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap shrink-0">' + esc(state.lastSyncLabel) + '</span>' +
           '  </div>' +
           '</header>' +
 
@@ -887,7 +983,7 @@
           '    </div>' +
           '  </div>' +
 
-          // 1. DATA RINCIAN PEKERJAAN (FORMAT TETAP)
+          // 1. DATA RINCIAN PEKERJAAN
           '  <div class="print-doc-rincian print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'rincian' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-base font-bold uppercase">Data Rincian Tagihan Pekerjaan Vendor — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
@@ -932,11 +1028,11 @@
           '    </div>' +
           '  </div>' +
 
-          // 2. INVOICE RESMI (FORMAT TETAP)
+          // 2. INVOICE RESMI
           '  <div class="print-doc-invoice print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'invoice' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-4 mb-5 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-2xl font-bold tracking-tight">' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600 mt-1">' + esc(IDENTITAS.alamatVendor) + '</p><p class="text-xs text-slate-600">Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
-          '      <div class="text-right"><p class="text-xl font-bold tracking-wider">INVOICE</p><p class="text-xs text-slate-600 mt-1">Periode: ' + esc(activeP.label) + '</p><p class="text-xs font-mono">No: INV/' + esc(activeP.id) + '</p></div>' +
+          '      <div class="text-right"><p class="text-xl font-bold tracking-wider">INVOICE</p><p class="text-xs text-slate-600 mt-1">Periode: ' + esc(activeP.label) + '</p><p class="text-xs font-mono">No: ' + esc(formatInvoiceNo(activeP.id)) + '</p></div>' +
           '    </div>' +
           '    <div class="mb-5 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">' +
           '      <p class="text-slate-500">Kepada Yth:</p>' +
@@ -979,7 +1075,7 @@
           '    </div>' +
           '  </div>' +
 
-          // 3. REKAP ABSENSI (BARU)
+          // 3. REKAP ABSENSI
           '  <div class="print-doc-absensi print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'absensi' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-base font-bold uppercase">Rekapitulasi Absensi Karyawan — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
@@ -1014,7 +1110,7 @@
           '    </div>' +
           '  </div>' +
 
-          // 4. REKAP GAJI & KASBON (BARU)
+          // 4. REKAP GAJI & KASBON
           '  <div class="print-doc-gaji print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'gaji' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-base font-bold uppercase">Rekap Pembayaran Gaji & Kasbon — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
@@ -1052,7 +1148,7 @@
           '    </div>' +
           '  </div>' +
 
-          // 5. LAPORAN 3 POS DANA & BEBAN (BARU)
+          // 5. LAPORAN 3 POS DANA & BEBAN
           '  <div class="print-doc-dana print-sheet bg-white border border-slate-200 rounded-xl p-6 sm:p-8 ' + (state.printMode !== 'dana' ? 'hidden' : '') + '">' +
           '    <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start gap-4">' +
           '      <div><h2 class="text-base font-bold uppercase">Laporan 3 Pos Dana, Beban & Bagi Hasil — ' + esc(IDENTITAS.vendor) + '</h2><p class="text-xs text-slate-600">' + esc(IDENTITAS.alamatVendor) + ' | Telp: ' + esc(IDENTITAS.telpVendor) + '</p></div>' +
@@ -1269,20 +1365,40 @@
       }
 
       function bindWorkspace() {
+        var gateRefreshBtn = document.getElementById('btn-gate-refresh');
+        if (gateRefreshBtn) gateRefreshBtn.addEventListener('click', function () {
+          syncFromSheets(state.activePeriodeId, null, {
+            fromGateRefresh: true,
+            message: 'Menyegarkan data terbaru dari Google Sheets...'
+          });
+        });
+
+        var gateEnterBtn = document.getElementById('btn-gate-enter');
+        if (gateEnterBtn) gateEnterBtn.addEventListener('click', function () {
+          state.entryGatePending = false;
+          render();
+        });
+
         document.querySelectorAll('[data-tab]').forEach(function (btn) {
           btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-tab'); render(); });
         });
         var logoutBtn = document.getElementById('btn-logout');
-        if (logoutBtn) logoutBtn.addEventListener('click', function () { state.loggedIn = false; render(); });
+        if (logoutBtn) logoutBtn.addEventListener('click', function () {
+          state.loggedIn = false;
+          state.entryGatePending = false;
+          state.entryGateConfirmedRefresh = false;
+          render();
+        });
 
         var syncNowBtn = document.getElementById('btn-sync-now');
-        if (syncNowBtn) syncNowBtn.addEventListener('click', function () { syncFromSheets(state.activePeriodeId); });
+        if (syncNowBtn) syncNowBtn.addEventListener('click', function () {
+          syncFromSheets(state.activePeriodeId, null, { message: 'Menarik data terbaru dari Google Sheets...' });
+        });
 
         document.querySelectorAll('[data-periode]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             state.activePeriodeId = btn.getAttribute('data-periode');
-            render();
-            syncFromSheets(state.activePeriodeId);
+            syncFromSheets(state.activePeriodeId, null, { message: 'Memuat data periode terpilih...' });
           });
         });
 
@@ -1292,8 +1408,7 @@
           var found = state.periods.find(function (p) { return p.bulan === parts[0] && String(p.tahun) === parts[1]; });
           if (found) {
             state.activePeriodeId = found.id;
-            render();
-            syncFromSheets(state.activePeriodeId);
+            syncFromSheets(state.activePeriodeId, null, { message: 'Memuat data bulan terpilih...' });
           }
         });
 
@@ -1312,10 +1427,12 @@
             state.periods.push({ id: id15, bulan: nextBulan, tahun: nextTahun, siklus: 'Tgl 15', label: 'Periode Tanggal 15 - ' + nextBulan + ' ' + nextTahun });
           }
           state.activePeriodeId = id1;
-          callGas('openMonth', { bulan: nextBulan, tahun: nextTahun }).then(function () {
-            syncFromSheets(id1);
-          });
+          state.isLoading = true;
+          state.loadingMessage = 'Membuka periode bulan baru di Google Sheets...';
           render();
+          callGas('openMonth', { bulan: nextBulan, tahun: nextTahun }).then(function () {
+            syncFromSheets(id1, null, { message: 'Menarik data periode bulan baru...' });
+          });
         });
 
         // Tagihan handlers
@@ -1702,7 +1819,7 @@
             if (stAfter) {
               stAfter.textContent = (res && res.ok) ? 'Data berhasil ditarik dari Google Sheets.' : ((res && res.error) || 'Gagal menarik data.');
             }
-          });
+          }, { message: 'Menarik data dari Google Sheets...' });
         });
       }
 
