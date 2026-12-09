@@ -10,6 +10,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Custom thin scrollbars for ERP workspace */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .erp-sidebar, .erp-mobile-nav, .erp-topbar { display: none !important; }
+      .erp-main-shell { padding-left: 0 !important; padding-bottom: 0 !important; }
+      .erp-content-wrap { max-width: 100% !important; padding: 0 !important; }
+    }
+  </style>
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #0f172a; }
     .font-mono, .tabular-nums { font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; }
@@ -243,6 +256,8 @@
           loggedIn: false,
           gasUrl: GAS_WEB_APP_URL,
           activeTab: 'beranda',
+          selectedVehId: null,
+          mobileMenuOpen: false,
           activePeriodeId: p1,
           saveStatus: 'Siap sinkron ke Google Sheets',
           isLoading: false,
@@ -485,24 +500,65 @@
 
       function renderLogin() {
         return '' +
-          '<div class="min-h-screen flex items-center justify-center p-4 bg-slate-100">' +
-          '  <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8">' +
-          '    <div class="mb-6">' +
-          '      <p class="text-xs font-medium text-slate-500">Sistem Administrasi Vendor</p>' +
-          '      <h1 class="text-2xl font-bold text-slate-900 mt-1">CINDA Admin</h1>' +
-          '      <p class="text-sm text-slate-600 mt-2">Mitra: ' + esc(IDENTITAS.klien) + '</p>' +
-          '    </div>' +
-          '    <form id="login-form" class="space-y-4">' +
+          '<div class="min-h-screen flex bg-slate-950">' +
+          '  <!-- Left Brand Panel (Desktop) -->' +
+          '  <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 p-12 flex-col justify-between text-white border-r border-slate-800/80">' +
+          '    <div class="absolute -top-24 -left-24 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>' +
+          '    <div class="absolute bottom-10 right-10 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>' +
+          '    <div class="relative z-10 flex items-center gap-3">' +
+          '      <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg shadow-lg shadow-blue-600/30">C</div>' +
           '      <div>' +
-          '        <label class="block text-sm font-medium text-slate-700 mb-1.5">Password Keamanan</label>' +
-          '        <input id="login-pass" type="password" autocomplete="current-password" placeholder="Masukkan password..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" required />' +
+          '        <span class="font-bold tracking-tight text-lg block leading-none">CINDA ERP</span>' +
+          '        <span class="text-[11px] text-slate-400 font-mono">Vendor Management System</span>' +
           '      </div>' +
-          '      <p id="login-err" class="text-sm text-red-600 hidden"></p>' +
-          '      <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 transition-colors">Masuk ke Workspace</button>' +
-          '    </form>' +
-          '    <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 space-y-1">' +
-          '      <p>' + esc(IDENTITAS.alamatVendor) + '</p>' +
-          '      <p>Telp: ' + esc(IDENTITAS.telpVendor) + ' · BCA ' + esc(IDENTITAS.noRek) + '</p>' +
+          '    </div>' +
+          '    <div class="relative z-10 space-y-5 max-w-md">' +
+          '      <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-xs font-medium text-blue-300">' +
+          '        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Terhubung Langsung ke Google Sheets (12 Tab)' +
+          '      </span>' +
+          '      <h1 class="text-3xl font-bold tracking-tight leading-snug">Administrasi Tagihan, Absensi & Keuangan Vendor Bengkel.</h1>' +
+          '      <p class="text-sm text-slate-400 leading-relaxed">Dirancang khusus untuk operasional lapangan dan penagihan berkala ' + esc(IDENTITAS.klien) + '.</p>' +
+          '      <div class="grid grid-cols-2 gap-3 pt-2">' +
+          '        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">' +
+          '          <p class="text-xs text-slate-400">Siklus Penagihan</p>' +
+          '          <p class="text-sm font-semibold text-white mt-0.5">Tgl 1 & Tgl 15</p>' +
+          '        </div>' +
+          '        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">' +
+          '          <p class="text-xs text-slate-400">Standar Dokumen</p>' +
+          '          <p class="text-sm font-semibold text-white mt-0.5">Cetak A4 & .XLSX</p>' +
+          '        </div>' +
+          '      </div>' +
+          '    </div>' +
+          '    <div class="relative z-10 text-xs text-slate-500 flex items-center justify-between border-t border-slate-800/80 pt-5">' +
+          '      <span>' + esc(IDENTITAS.alamatVendor) + '</span>' +
+          '      <span class="font-mono">BCA ' + esc(IDENTITAS.noRek) + '</span>' +
+          '    </div>' +
+          '  </div>' +
+          '  <!-- Right Login Form Panel -->' +
+          '  <div class="flex-1 flex items-center justify-center p-6 bg-slate-50">' +
+          '    <div class="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl p-8 shadow-xl shadow-slate-200/50">' +
+          '      <div class="flex items-center gap-3 mb-6 lg:hidden">' +
+          '        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg">C</div>' +
+          '        <div><h2 class="text-lg font-bold text-slate-900 leading-none">CINDA Admin</h2><p class="text-xs text-slate-500 mt-0.5">Vendor Management System</p></div>' +
+          '      </div>' +
+          '      <div class="mb-6">' +
+          '        <h2 class="text-xl font-bold text-slate-900">Masuk ke Workspace</h2>' +
+          '        <p class="text-xs text-slate-500 mt-1">Mitra: <span class="font-semibold text-slate-700">' + esc(IDENTITAS.klien) + '</span></p>' +
+          '      </div>' +
+          '      <form id="login-form" class="space-y-4">' +
+          '        <div>' +
+          '          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password Keamanan</label>' +
+          '          <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••••••" class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-all" required />' +
+          '        </div>' +
+          '        <p id="login-err" class="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 hidden"></p>' +
+          '        <button type="submit" class="w-full py-3 px-4 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-blue-600 shadow-sm transition-all flex items-center justify-center gap-2">' +
+          '          <span>Masuk & Sinkronkan Data</span><span>→</span>' +
+          '        </button>' +
+          '      </form>' +
+          '      <div class="mt-6 pt-5 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">' +
+          '        <p class="font-medium text-slate-700">' + esc(IDENTITAS.vendor) + ' — ' + esc(IDENTITAS.direktur) + '</p>' +
+          '        <p>Telp: ' + esc(IDENTITAS.telpVendor) + ' · Koordinator: ' + esc(IDENTITAS.koordinator) + '</p>' +
+          '      </div>' +
           '    </div>' +
           '  </div>' +
           '</div>';
@@ -597,15 +653,41 @@
         var pTgl15 = monthPeriods.find(function (p) { return p.siklus === 'Tgl 15'; });
         var stale = isSyncStale();
 
-        var tabs = [
-          { id: 'beranda', label: 'Beranda' },
-          { id: 'tagihan', label: 'Tagihan Mobil' },
-          { id: 'absensi', label: 'Absensi' },
-          { id: 'gaji', label: 'Pegawai & Gaji' },
-          { id: 'dana', label: '3 Pos Dana & Beban' },
-          { id: 'dokumen', label: 'Cetak & Excel' },
-          { id: 'pengaturan', label: 'Pengaturan & GAS' }
+        var navGroups = [
+          {
+            title: 'Utama',
+            items: [
+              { id: 'beranda', label: 'Beranda', icon: 'layout-dashboard' },
+              { id: 'tagihan', label: 'Tagihan Mobil', icon: 'car', badge: getActiveVehicles().length }
+            ]
+          },
+          {
+            title: 'SDM & Operasional',
+            items: [
+              { id: 'absensi', label: 'Absensi Harian', icon: 'calendar-check' },
+              { id: 'gaji', label: 'Pegawai & Gaji', icon: 'users' },
+              { id: 'dana', label: '3 Pos Dana & Beban', icon: 'wallet' }
+            ]
+          },
+          {
+            title: 'Output & Sistem',
+            items: [
+              { id: 'dokumen', label: 'Cetak & Excel', icon: 'printer' },
+              { id: 'pengaturan', label: 'Pengaturan & GAS', icon: 'settings' }
+            ]
+          }
         ];
+
+        var mobilePrimaryTabs = [
+          { id: 'beranda', label: 'Beranda', icon: 'layout-dashboard' },
+          { id: 'tagihan', label: 'Tagihan', icon: 'car' },
+          { id: 'absensi', label: 'Absensi', icon: 'calendar-check' },
+          { id: 'gaji', label: 'Gaji', icon: 'users' }
+        ];
+
+        var allTabsFlat = [];
+        navGroups.forEach(function (g) { g.items.forEach(function (it) { allTabsFlat.push(it); }); });
+        var currentTabObj = allTabsFlat.find(function (t) { return t.id === state.activeTab; }) || { label: 'Workspace' };
 
         var uniqueMonths = [];
         var seen = {};
@@ -615,61 +697,151 @@
         });
 
         return '' +
-          '<header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">' +
-          '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">' +
-          '    <div class="flex items-center gap-6 min-w-0">' +
-          '      <span class="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">CINDA Admin</span>' +
-          '      <nav class="hidden lg:flex items-center gap-5">' +
-          tabs.map(function (t) {
-            var active = state.activeTab === t.id;
-            return '<button data-tab="' + t.id + '" class="text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 border-b-2 transition-colors ' + (active ? 'text-slate-900 border-slate-900' : 'text-slate-500 border-transparent hover:text-slate-900') + '">' + t.label + '</button>';
-          }).join('') +
-          '      </nav>' +
-          '    </div>' +
-          '    <div class="flex items-center gap-2.5 shrink-0">' +
-          '      <div class="hidden sm:flex flex-col items-end leading-tight">' +
-          '        <span id="autosave-indicator" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">' + esc(state.saveStatus) + '</span>' +
-          '        <span class="text-[10px] font-mono ' + (stale ? 'text-amber-600 font-semibold' : 'text-emerald-700') + '">Update: ' + esc(state.lastSyncLabel) + '</span>' +
+          '<div class="min-h-screen bg-slate-100/70 flex">' +
+          '  <!-- DESKTOP FIXED SIDEBAR -->' +
+          '  <aside class="erp-sidebar no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-slate-950 text-slate-300 border-r border-slate-800 z-30">' +
+          '    <!-- Brand Header -->' +
+          '    <div class="px-5 py-5 border-b border-slate-800/80 flex items-center gap-3">' +
+          '      <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-md shadow-blue-600/30 shrink-0">C</div>' +
+          '      <div class="min-w-0">' +
+          '        <span class="text-sm font-bold text-white tracking-tight block truncate">CINDA Admin</span>' +
+          '        <span class="text-[11px] text-slate-400 block truncate">Buana Auto Body</span>' +
           '      </div>' +
-          '      <button id="btn-sync-now" class="px-3.5 py-2 text-xs font-bold text-white ' + (stale ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700') + ' rounded-lg shadow-sm whitespace-nowrap flex items-center gap-1.5 transition-colors"><span>↻</span><span>Refresh Sheets</span></button>' +
-          '      <button id="btn-logout" class="px-3 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 whitespace-nowrap">Keluar</button>' +
           '    </div>' +
-          '  </div>' +
-          '  <div class="lg:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">' +
-          '    <div class="flex gap-1.5">' +
-          tabs.map(function (t) {
-            var active = state.activeTab === t.id;
-            return '<button data-tab="' + t.id + '" class="px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 ' + (active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700') + '">' + t.label + '</button>';
+
+          '    <!-- Navigation Groups -->' +
+          '    <div class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">' +
+          navGroups.map(function (grp) {
+            return '' +
+              '<div>' +
+              '  <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">' + esc(grp.title) + '</p>' +
+              '  <div class="space-y-1">' +
+              grp.items.map(function (t) {
+                var active = state.activeTab === t.id;
+                return '' +
+                  '<button data-tab="' + t.id + '" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ' +
+                  (active
+                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900') + '">' +
+                  '  <span class="flex items-center gap-2.5 min-w-0">' +
+                  '    <i data-lucide="' + t.icon + '" class="w-4 h-4 shrink-0 ' + (active ? 'text-white' : 'text-slate-400') + '"></i>' +
+                  '    <span class="truncate">' + esc(t.label) + '</span>' +
+                  '  </span>' +
+                  (typeof t.badge === 'number'
+                    ? '<span class="px-1.5 py-0.5 text-[10px] font-mono rounded-md ' + (active ? 'bg-blue-500 text-white' : 'bg-slate-800 text-slate-300') + '">' + t.badge + '</span>'
+                    : '') +
+                  '</button>';
+              }).join('') +
+              '  </div>' +
+              '</div>';
           }).join('') +
           '    </div>' +
-          '    <span class="text-[10px] font-mono text-slate-500 whitespace-nowrap shrink-0">' + esc(state.lastSyncLabel) + '</span>' +
-          '  </div>' +
-          '</header>' +
 
-          '<div class="no-print bg-white border-b border-slate-200">' +
-          '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">' +
-          '    <div class="flex flex-wrap items-center gap-2">' +
-          '      <select id="month-select" class="px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg bg-white">' +
+          '    <!-- Sidebar Footer Info -->' +
+          '    <div class="p-4 border-t border-slate-800/80 space-y-3 bg-slate-900/40">' +
+          '      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] space-y-1">' +
+          '        <div class="flex items-center justify-between">' +
+          '          <span class="text-slate-400">Sheets Sync</span>' +
+          '          <span class="inline-flex items-center gap-1 font-mono ' + (stale ? 'text-amber-400' : 'text-emerald-400') + '">' +
+          '            <span class="w-1.5 h-1.5 rounded-full ' + (stale ? 'bg-amber-400' : 'bg-emerald-400') + '"></span>' + esc(state.lastSyncLabel) +
+          '          </span>' +
+          '        </div>' +
+          '        <p id="autosave-indicator" class="text-[10px] text-slate-400 truncate">' + esc(state.saveStatus) + '</p>' +
+          '      </div>' +
+          '      <button id="btn-logout" class="w-full py-2 px-3 rounded-xl border border-slate-800 hover:bg-slate-900 text-xs font-medium text-slate-300 hover:text-white flex items-center justify-center gap-2 transition-colors">' +
+          '        <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Keluar Sistem</span>' +
+          '      </button>' +
+          '    </div>' +
+          '  </aside>' +
+
+          '  <!-- MAIN CONTENT SHELL -->' +
+          '  <div class="erp-main-shell flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-8">' +
+          '    <!-- UNIFIED STICKY TOP CONTROL BAR -->' +
+          '    <header class="erp-topbar no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">' +
+          '      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">' +
+          '        <!-- Left: Page Title & Mobile Brand -->' +
+          '        <div class="flex items-center gap-3 min-w-0">' +
+          '          <div class="w-8 h-8 rounded-lg bg-slate-950 text-white flex items-center justify-center font-bold text-sm lg:hidden shrink-0">C</div>' +
+          '          <div class="min-w-0">' +
+          '            <div class="flex items-center gap-2">' +
+          '              <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">' + esc(currentTabObj.label) + '</h1>' +
+          '              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">' + esc(activeP.label) + '</span>' +
+          '            </div>' +
+          '            <p class="text-[11px] text-slate-500 lg:hidden truncate">' + esc(activeP.label) + ' · <span class="font-mono">' + esc(state.lastSyncLabel) + '</span></p>' +
+          '          </div>' +
+          '        </div>' +
+
+          '        <!-- Right: Period Switcher & Sync Actions -->' +
+          '        <div class="flex flex-wrap items-center gap-2">' +
+          '          <select id="month-select" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600">' +
           uniqueMonths.map(function (m) {
             var sel = (m.bulan === activeP.bulan && m.tahun === activeP.tahun) ? ' selected' : '';
             return '<option value="' + esc(m.bulan + '|' + m.tahun) + '"' + sel + '>' + esc(m.key) + '</option>';
           }).join('') +
-          '      </select>' +
-          '      <div class="inline-flex p-1 bg-slate-100 rounded-lg">' +
-          (pTgl1 ? '<button data-periode="' + pTgl1.id + '" class="px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap ' + (activeP.id === pTgl1.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600') + '">Periode Tanggal 1</button>' : '') +
-          (pTgl15 ? '<button data-periode="' + pTgl15.id + '" class="px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap ' + (activeP.id === pTgl15.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600') + '">Periode Tanggal 15</button>' : '') +
+          '          </select>' +
+          '          <div class="inline-flex p-0.5 bg-slate-100 border border-slate-200 rounded-lg">' +
+          (pTgl1 ? '<button data-periode="' + pTgl1.id + '" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all whitespace-nowrap ' + (activeP.id === pTgl1.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900') + '">Tgl 1</button>' : '') +
+          (pTgl15 ? '<button data-periode="' + pTgl15.id + '" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all whitespace-nowrap ' + (activeP.id === pTgl15.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900') + '">Tgl 15</button>' : '') +
+          '          </div>' +
+          '          <button id="btn-open-month" title="Buka Periode Bulan Baru" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 whitespace-nowrap">+ Bulan</button>' +
+          '          <button id="btn-sync-now" class="px-3 py-1.5 text-xs font-bold text-white ' + (stale ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700') + ' rounded-lg shadow-sm whitespace-nowrap flex items-center gap-1.5 transition-colors">' +
+          '            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Refresh Sheets</span>' +
+          '          </button>' +
+          '        </div>' +
           '      </div>' +
-          '    </div>' +
-          '    <div class="flex items-center gap-2">' +
-          '      <span class="hidden sm:inline text-xs text-slate-500">Aktif: ' + esc(activeP.label) + '</span>' +
-          '      <button id="btn-open-month" class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap">+ Buka Bulan Baru</button>' +
-          '    </div>' +
-          '  </div>' +
-          '</div>' +
+          '    </header>' +
 
-          '<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">' +
+          '    <!-- WORKSPACE BODY -->' +
+          '    <main class="erp-content-wrap flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">' +
           renderActiveTab() +
-          '</main>';
+          '    </main>' +
+          '  </div>' +
+
+          '  <!-- MOBILE BOTTOM NAVIGATION BAR -->' +
+          '  <nav class="erp-mobile-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">' +
+          mobilePrimaryTabs.map(function (t) {
+            var active = state.activeTab === t.id;
+            return '' +
+              '<button data-tab="' + t.id + '" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-colors ' + (active ? 'text-blue-600 bg-blue-50/80' : 'text-slate-500 hover:text-slate-900') + '">' +
+              '  <i data-lucide="' + t.icon + '" class="w-4 h-4"></i>' +
+              '  <span class="text-[10px] font-semibold mt-0.5">' + esc(t.label) + '</span>' +
+              '</button>';
+          }).join('') +
+          '    <button id="btn-mobile-more" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-colors ' + (['dana', 'dokumen', 'pengaturan'].indexOf(state.activeTab) > -1 ? 'text-blue-600 bg-blue-50/80' : 'text-slate-500') + '">' +
+          '      <i data-lucide="grid" class="w-4 h-4"></i>' +
+          '      <span class="text-[10px] font-semibold mt-0.5">Lainnya</span>' +
+          '    </button>' +
+          '  </nav>' +
+
+          '  <!-- MOBILE MORE DRAWER -->' +
+          (state.mobileMenuOpen
+            ? '<div id="mobile-drawer-backdrop" class="no-print lg:hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex items-end">' +
+              '  <div class="w-full bg-white rounded-t-2xl p-5 space-y-4 shadow-2xl" onclick="event.stopPropagation()">' +
+              '    <div class="flex items-center justify-between border-b border-slate-100 pb-3">' +
+              '      <div><p class="text-sm font-bold text-slate-900">Menu Lengkap CINDA Admin</p><p id="autosave-indicator" class="text-[11px] text-slate-500">' + esc(state.saveStatus) + '</p></div>' +
+              '      <button id="btn-close-mobile-more" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">✕</button>' +
+              '    </div>' +
+              '    <div class="grid grid-cols-2 gap-2.5">' +
+              [
+                { id: 'dana', label: '3 Pos Dana & Beban', icon: 'wallet' },
+                { id: 'dokumen', label: 'Cetak & Excel', icon: 'printer' },
+                { id: 'pengaturan', label: 'Pengaturan & GAS', icon: 'settings' }
+              ].map(function (m) {
+                var act = state.activeTab === m.id;
+                return '<button data-tab="' + m.id + '" class="p-3 rounded-xl border text-left flex items-center gap-2.5 ' + (act ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-800') + '">' +
+                  '<i data-lucide="' + m.icon + '" class="w-4 h-4 shrink-0"></i>' +
+                  '<span class="text-xs font-semibold">' + esc(m.label) + '</span>' +
+                  '</button>';
+              }).join('') +
+              '      <button id="btn-logout-mobile" class="p-3 rounded-xl border border-red-200 bg-red-50/50 text-red-700 text-left flex items-center gap-2.5">' +
+              '        <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>' +
+              '        <span class="text-xs font-semibold">Keluar Sistem</span>' +
+              '      </button>' +
+              '    </div>' +
+              '  </div>' +
+              '</div>'
+            : '') +
+          '</div>';
       }
 
       function renderActiveTab() {
@@ -1076,24 +1248,93 @@
       function renderBillingTab() {
         var vehs = getActiveVehicles();
         var totals = getBillingTotals();
+        var q = (state.searchQuery || '').toLowerCase().trim();
+        var filtered = q ? vehs.filter(function (v) {
+          return (v.unit || '').toLowerCase().indexOf(q) > -1 ||
+                 (v.noPolisi || '').toLowerCase().indexOf(q) > -1 ||
+                 (v.order || '').toLowerCase().indexOf(q) > -1;
+        }) : vehs;
+
+        // Pastikan ada kendaraan terpilih jika list tidak kosong
+        if (filtered.length > 0) {
+          var exists = filtered.some(function (v) { return v.id === state.selectedVehId; });
+          if (!exists) state.selectedVehId = filtered[0].id;
+        } else {
+          state.selectedVehId = null;
+        }
+
+        var selectedVeh = filtered.find(function (v) { return v.id === state.selectedVehId; }) || null;
+        var selectedIdx = selectedVeh ? vehs.findIndex(function (v) { return v.id === selectedVeh.id; }) : -1;
+
         return '' +
-          '<div class="space-y-6">' +
-          '  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Total Unit</p><p class="text-xl font-bold font-mono mt-1">' + vehs.length + ' Mobil</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Total Panel</p><p class="text-xl font-bold font-mono mt-1">' + fmtPanel(totals.totalPanel) + '</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Grand Total</p><p class="text-xl font-bold font-mono mt-1">' + rp(totals.grandTotal) + '</p></div>' +
-          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Setelah PPh (' + (num(state.settings.pphPersen) * 100) + '%)</p><p class="text-xl font-bold font-mono text-emerald-700 mt-1">' + rp(totals.netto) + '</p></div>' +
+          '<div class="space-y-5">' +
+          '  <!-- KPI BAR RINGKAS -->' +
+          '  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Unit</p><p class="text-xl font-bold font-mono text-slate-900 mt-1">' + vehs.length + ' Mobil</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Panel</p><p class="text-xl font-bold font-mono text-slate-900 mt-1">' + fmtPanel(totals.totalPanel) + ' Pnl</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Grand Total</p><p class="text-xl font-bold font-mono text-slate-900 mt-1">' + rp(totals.grandTotal) + '</p></div>' +
+          '    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Netto (-PPh ' + (num(state.settings.pphPersen) * 100) + '%)</p><p class="text-xl font-bold font-mono text-emerald-700 mt-1">' + rp(totals.netto) + '</p></div>' +
           '  </div>' +
-          '  <div class="flex flex-wrap items-center justify-between gap-3">' +
-          '    <div><h2 class="text-lg font-bold text-slate-900">Tagihan Kartu per Mobil</h2><p class="text-sm text-slate-500">Ketik huruf awal mobil (misal "A" atau "T") untuk saran otomatis, atau ketik manual nama mobil apa saja. Tersimpan langsung ke Google Sheets untuk ' + esc(getActivePeriod().label) + '.</p></div>' +
+
+          '  <!-- ACTION TOOLBAR -->' +
+          '  <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">' +
+          '    <div class="relative flex-1 min-w-[210px] max-w-sm">' +
+          '      <input id="veh-search" type="text" value="' + esc(state.searchQuery) + '" placeholder="Cari unit, no. polisi, atau order..." class="w-full pl-3.5 pr-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />' +
+          '    </div>' +
           '    <div class="flex flex-wrap items-center gap-2">' +
-          '      <input id="veh-search" type="text" value="' + esc(state.searchQuery) + '" placeholder="Cari unit / nopol / order..." class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />' +
-          '      <button id="btn-renumber-veh" class="px-3 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100 whitespace-nowrap">Rapikan No. Unit</button>' +
-          '      <button id="btn-save-now" class="px-3 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-800 whitespace-nowrap">Simpan Sekarang</button>' +
-          '      <button id="btn-add-vehicle" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 whitespace-nowrap">+ Tambah Mobil Baru</button>' +
+          '      <button id="btn-renumber-veh" class="px-3 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50 whitespace-nowrap">Rapikan No. Unit</button>' +
+          '      <button id="btn-save-now" class="px-3.5 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-800 whitespace-nowrap">Simpan ke Sheets</button>' +
+          '      <button id="btn-add-vehicle" class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-sm whitespace-nowrap">+ Tambah Mobil Baru</button>' +
           '    </div>' +
           '  </div>' +
-          (function(){ var q = (state.searchQuery || '').toLowerCase().trim(); var filtered = q ? vehs.filter(function(v){ return (v.unit||'').toLowerCase().indexOf(q)>-1 || (v.noPolisi||'').toLowerCase().indexOf(q)>-1 || (v.order||'').toLowerCase().indexOf(q)>-1; }) : vehs; return filtered.length === 0 ? '<div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">Belum ada kendaraan yang cocok di periode ini.</div>' : filtered.map(renderVehicleCard).join(''); })() +
+
+          (filtered.length === 0
+            ? '<div class="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-3">' +
+              '  <p class="text-sm font-medium text-slate-600">Belum ada unit kendaraan di ' + esc(getActivePeriod().label) + '.</p>' +
+              '  <p class="text-xs text-slate-400">Klik tombol <strong>+ Tambah Mobil Baru</strong> untuk mulai mencatat tagihan panel.</p>' +
+              '</div>'
+            : '  <!-- MASTER-DETAIL SPLIT VIEW -->' +
+              '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
+              '    <!-- LEFT COLUMN: VEHICLE MASTER LIST -->' +
+              '    <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl overflow-hidden">' +
+              '      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">' +
+              '        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Daftar Unit (' + filtered.length + ')</span>' +
+              '        <span class="text-[11px] text-slate-400">Klik unit untuk edit</span>' +
+              '      </div>' +
+              '      <div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">' +
+              filtered.map(function (v, idx) {
+                var uP = 0; var uT = 0;
+                (v.items || []).forEach(function (it) {
+                  var p = roundPanel(it.panel);
+                  var h = roundMoney(it.hargaPanel || state.settings.tarifStandar);
+                  uP = roundPanel(uP + p);
+                  uT = roundMoney(uT + roundMoney(p * h));
+                });
+                var isSel = selectedVeh && selectedVeh.id === v.id;
+                return '' +
+                  '<button type="button" data-select-veh="' + v.id + '" class="w-full text-left p-3.5 transition-all flex items-start justify-between gap-3 ' +
+                  (isSel ? 'bg-blue-50/90 border-l-4 border-l-blue-600' : 'hover:bg-slate-50 border-l-4 border-l-transparent') + '">' +
+                  '  <div class="min-w-0">' +
+                  '    <div class="flex items-center gap-2">' +
+                  '      <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded ' + (isSel ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700') + '">#' + esc(v.noUnit || (idx + 1)) + '</span>' +
+                  '      <span class="text-xs font-bold text-slate-900 truncate">' + esc(v.unit || '(Unit Belum Diisi)') + '</span>' +
+                  '    </div>' +
+                  '    <p class="text-[11px] font-mono text-slate-500 mt-1 truncate">' + esc(v.noPolisi || 'No. Polisi -') + (v.order ? ' · ' + esc(v.order) : '') + '</p>' +
+                  '  </div>' +
+                  '  <div class="text-right shrink-0 font-mono">' +
+                  '    <p class="text-xs font-bold ' + (isSel ? 'text-blue-700' : 'text-slate-900') + '">' + rp(uT) + '</p>' +
+                  '    <p class="text-[10px] text-slate-500 mt-0.5">' + fmtPanel(uP) + ' Panel</p>' +
+                  '  </div>' +
+                  '</button>';
+              }).join('') +
+              '      </div>' +
+              '    </div>' +
+
+              '    <!-- RIGHT COLUMN: ACTIVE VEHICLE DETAIL EDITOR -->' +
+              '    <div class="lg:col-span-8">' +
+              (selectedVeh ? renderVehicleCard(selectedVeh, selectedIdx) : '') +
+              '    </div>' +
+              '  </div>') +
           '</div>';
       }
 
@@ -1770,11 +2011,51 @@
           render();
         });
 
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons();
+        }
         document.querySelectorAll('[data-tab]').forEach(function (btn) {
-          btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-tab'); render(); });
+          btn.addEventListener('click', function () {
+            state.activeTab = btn.getAttribute('data-tab');
+            state.mobileMenuOpen = false;
+            render();
+          });
         });
         document.querySelectorAll('[data-goto-tab]').forEach(function (btn) {
-          btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-goto-tab'); render(); });
+          btn.addEventListener('click', function () {
+            state.activeTab = btn.getAttribute('data-goto-tab');
+            state.mobileMenuOpen = false;
+            render();
+          });
+        });
+        document.querySelectorAll('[data-select-veh]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.selectedVehId = btn.getAttribute('data-select-veh');
+            render();
+          });
+        });
+        var btnMobileMore = document.getElementById('btn-mobile-more');
+        if (btnMobileMore) btnMobileMore.addEventListener('click', function () {
+          state.mobileMenuOpen = true;
+          render();
+        });
+        var btnCloseMobileMore = document.getElementById('btn-close-mobile-more');
+        if (btnCloseMobileMore) btnCloseMobileMore.addEventListener('click', function () {
+          state.mobileMenuOpen = false;
+          render();
+        });
+        var mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
+        if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () {
+          state.mobileMenuOpen = false;
+          render();
+        });
+        var logoutMobileBtn = document.getElementById('btn-logout-mobile');
+        if (logoutMobileBtn) logoutMobileBtn.addEventListener('click', function () {
+          state.loggedIn = false;
+          state.mobileMenuOpen = false;
+          state.entryGatePending = false;
+          state.entryGateConfirmedRefresh = false;
+          render();
         });
         renderBerandaCharts();
         var logoutBtn = document.getElementById('btn-logout');
@@ -1862,8 +2143,9 @@
         var btnAddVeh = document.getElementById('btn-add-vehicle');
         if (btnAddVeh) btnAddVeh.addEventListener('click', function () {
           var vehs = getActiveVehicles();
+          var newVehId = uid('veh');
           state.vehicles.push({
-            id: uid('veh'),
+            id: newVehId,
             periodeId: state.activePeriodeId,
             noUnit: vehs.length + 1,
             unit: '',
@@ -1871,6 +2153,7 @@
             order: '',
             items: [{ id: uid('it'), item: '', pekerjaan: '', panel: 1, hargaPanel: state.settings.tarifStandar }]
           });
+          state.selectedVehId = newVehId;
           scheduleAutoSave();
           render();
         });
